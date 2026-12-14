@@ -15,12 +15,23 @@ A parametric web tool for generating **CMYK halftone · print grunge · grain gr
 - **Print grunge** — turbulence warp, CMY flecks, dust/speckle
 - **Fractal glass** — patterned-glass look with refraction, chromatic dispersion, frost, and a line fade. 4 glass patterns modelled on photos of real glass: vertical flutes, wavy flutes, a pyramid grid, and square lens cells that go from clear to mosaic to per-cell repeats as refraction rises
 - **Film grain** — mono or chroma noise, sized 1–6 px, optionally gathered into the mid tones
-- **Text layer** — drawn into the source, so it halftones/grains together with the artwork instead of sitting on top
+- **Text layer** — size is a share of the canvas's shorter side, and a line that would run off the canvas shrinks to fit (the panel says by how much). Either crisp on top of every effect, or drawn into the source so it halftones/grains together with the artwork. 4 fonts (Pretendard heavy/regular, Noto Serif KR, IBM Plex Mono), alignment, line height, letter spacing, automatic wrapping (word breaks, per character for runs without spaces); drag it on the canvas
+- **Screenshot layer** — load, drop or paste (Ctrl/⌘+V) an image (e.g. an app screenshot) and it sits crisp over the texture with size, rounded corners, shadow and a hairline edge; drag it on the canvas. Stacking: texture, screenshot, text on top. Images are not part of share links
 - **Deterministic seeds** — the same seed always renders the same texture
-- **Shareable URLs** — the whole state is encoded into `?p=`, so any texture is a link
-- **Presets** — 8 factory presets + save your own (localStorage / JSON export)
-- **PNG export** at any canvas size, Korean/English/Japanese UI
+- **Shareable URLs** — the whole state is encoded into `?p=`, so any texture is a link. Links from before the text-size change render the same unless they had text on a portrait canvas or a line wider than the canvas
+- **Visual preset picker** — 8 factory presets + your own, shown as small renders at the current aspect ratio (your own are flagged and can be deleted on the tile); arrow keys move through them. Saved presets live in localStorage, and JSON save/open sits under the panel
+- **Variations** — a 3×3 sheet over the stage with nearby versions of the current design (seed only, colors only, a little shape change in one part, or a big shake, with "keep colors" / "keep seed" locks). Text and screenshot stay in every tile; click one to use it
+- **Undo / redo** — about 50 steps, ⌘Z / Ctrl+Z and ⇧⌘Z / Ctrl+Y (plus buttons). A slider or canvas drag is one step; text fields keep their own undo
+- **Two interface themes** — BRUTAL (print-shop brutalism) and CALM (a quiet neutral-grey studio, so dark glows and pastels are judged without a colour cast); remembered per browser
+- **Format presets** — 1:1, 4:5, 9:16 story, 16:9, 1.91:1 link preview, A poster (1240×1754 design size: ×2 = A4 at 300 dpi, ×3 = A3 above 300 dpi), plus swap orientation
+- **Resolution-independent export** — width/height are the design size; export at ×1–×4 redraws the same picture with more pixels (every pixel-sized setting is scaled, noise stays put), as PNG download or copied to the clipboard. Switching presets keeps your canvas size, text, screenshot and export scale
+- **Guides** — safe zones per format (story UI bands, 3:4 profile-grid crop, poster margin) plus thirds, on screen only; desktop 100% view to inspect dots
+- Korean/English/Japanese UI
 - **Mobile layout** — stage and panel stack on narrow screens; tap the preview to switch between fit-to-screen and actual size, with size and zoom shown
+
+## Panel layout
+
+The panel follows the order you work in: **size / format → look** (preset picker, SEED, variations, undo / redo, RESET) **→ source → halftone → glass → grunge → grain → text → screenshot**. Effects switch on and off from their section header without opening it; turbulence lives in the halftone section because it bends the dots. The export bar (scale, output size, COPY, PNG) stays at the bottom of the panel while it scrolls; link and JSON actions sit in a small row at the end. Theme and language are in the one-line header.
 
 ## Development
 
@@ -49,11 +60,16 @@ src/
     params.js      DEFAULTS + factory presets
     url.js         diff-from-defaults encoded to ?p= as base64url (share links)
     presetIO.js    preset JSON export / import
+    history.js     undo / redo snapshots
+    mutate.js      variations: nearby designs within each control's min / max / step
   ui/
-    controls.js    declarative control defs → DOM, conditional visibility
+    controls.js    declarative control defs → DOM, conditional visibility, header switches
+    presetGrid.js  visual preset picker
+    variations.js  the 3×3 variations sheet
+    thumbs.js      small renders for both
   styles/
     base.css       structure / layout (theme-agnostic)
-    themes.css     BRUTAL (brutalism) theme
+    themes.css     BRUTAL and CALM themes
 ```
 
 Planned text-layer extensions (alignment options, box wrapping, rotation, fonts) are documented in [docs/text-layer-roadmap.md](docs/text-layer-roadmap.md).

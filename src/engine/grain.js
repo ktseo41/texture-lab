@@ -1,70 +1,104 @@
 // grain & speckle stage — film grain (precomputed noise planes, amount and
 // chroma applied cheaply per frame), plus dust and stray CMY ink flecks.
+// Sizes follow P._k (output px per design px): grain blocks are grainSize
+// design px wide and hashed per block, speckles keep their design positions.
 
 import { hash3, mulberry32 } from './random.js';
 
-const grainCache = { key: '', n: null };
+// noise for one grain block (hx, hy) → 4 values in -0.5..0.5
+function fillBlock(n, i, hx, hy, seed){
+  n[i]   = hash3(hx, hy, seed+21) - 0.5;
+  n[i+1] = hash3(hx, hy, seed+55) - 0.5;
+  n[i+2] = hash3(hx, hy, seed+89) - 0.5;
+  n[i+3] = hash3(hx, hy, seed+123) - 0.5;
+}
 
-function getGrainNoise(P, w, h){
-  const key = [w, h, P.seed, P.grainSize|0].join('|');
-  if(key !== grainCache.key){
+// full-frame noise planes, kept between frames so amount/chroma drags are cheap
+function getGrainNoise(P, w, h, gs, cache){
+  const gc = cache.grain;
+  const key = [w, h, P.seed, gs].join('|');
+  if(key !== gc.key){
     const n = new Float32Array(w*h*4);
-    const gs = Math.max(1, P.grainSize|0);
     const seed = P.seed;
     for(let y=0; y<h; y++){
       const hy = (y/gs)|0, ro = y*w*4;
-      for(let x=0; x<w; x++){
-        const hx = (x/gs)|0, i = ro + x*4;
-        n[i]   = hash3(hx, hy, seed+21) - 0.5;
-        n[i+1] = hash3(hx, hy, seed+55) - 0.5;
-        n[i+2] = hash3(hx, hy, seed+89) - 0.5;
-        n[i+3] = hash3(hx, hy, seed+123) - 0.5;
-      }
+      for(let x=0; x<w; x++) fillBlock(n, ro + x*4, (x/gs)|0, hy, seed);
     }
-    grainCache.n = n; grainCache.key = key;
+    gc.n = n; gc.key = key;
   }
-  return grainCache.n;
+  return gc.n;
 }
 
-export function applyGrain(P, ctx, w, h){
+// big one-off renders (exports) skip the full-frame planes (16 bytes a pixel)
+// and hash one row of blocks at a time
+const FULL_CACHE_MAX = 6e6;
+
+export function applyGrain(P, ctx, w, h, cache){
   const id = ctx.getImageData(0, 0, w, h), d = id.data;
-  const amt = P.grainAmt * 190;
+  const gs = Math.max(1e-3, P.grainSize);
+  // below one block per pixel (small thumbnails) a pixel averages several
+  // blocks, which lowers the grain's contrast by about the block size
+  const amt = P.grainAmt * 190 * Math.min(1, gs);
   const chroma = P.grainChroma;
-  const n = getGrainNoise(P, w, h);
-  const len = w*h*4;
-  // mid-tone weighting: grain gathers in mid brightness, shadows/highlights stay clean
   const mid = P.grainMid || 0;
-  if(mid > 0){
-    for(let i=0; i<len; i+=4){
-      const l = (d[i] + d[i+1] + d[i+2]) / 765;
-      const wgt = (1 - mid) + mid * 1.8 * 4 * l * (1 - l);
-      const nL = n[i] * amt * wgt, cA = amt * chroma * wgt, inv = 1 - chroma;
-      d[i]   += nL*inv + n[i+1]*cA;
-      d[i+1] += nL*inv + n[i+2]*cA;
-      d[i+2] += nL*inv + n[i+3]*cA;
-    }
-    ctx.putImageData(id, 0, 0);
-    return;
+  const inv = 1 - chroma;
+
+  let full = null, row = null, hxOf = null, lastHy = -1;
+  if(!cache.transient && w*h <= FULL_CACHE_MAX) full = getGrainNoise(P, w, h, gs, cache);
+  else {
+    row = new Float32Array(w*4);
+    hxOf = new Int32Array(w);
+    for(let x=0; x<w; x++) hxOf[x] = (x/gs)|0;
   }
-  if(chroma > 0){
-    const inv = 1 - chroma;
-    for(let i=0; i<len; i+=4){
-      const nL = n[i] * amt;
-      d[i]   += nL*inv + n[i+1]*amt*chroma;
-      d[i+1] += nL*inv + n[i+2]*amt*chroma;
-      d[i+2] += nL*inv + n[i+3]*amt*chroma;
+
+  for(let y=0; y<h; y++){
+    let n, no;
+    if(full){ n = full; no = y*w*4; }
+    else {
+      const hy = (y/gs)|0;
+      if(hy !== lastHy){
+        for(let x=0; x<w; x++){
+          if(x > 0 && hxOf[x] === hxOf[x-1]) row.copyWithin(x*4, x*4 - 4, x*4);
+          else fillBlock(row, x*4, hxOf[x], hy, P.seed);
+        }
+        lastHy = hy;
+      }
+      n = row; no = 0;
     }
-  } else {
-    for(let i=0; i<len; i+=4){
-      const nL = n[i] * amt;
-      d[i] += nL; d[i+1] += nL; d[i+2] += nL;
+    const ro = y*w*4;
+    if(mid > 0){
+      // mid-tone weighting: grain gathers in mid brightness, shadows/highlights stay clean
+      for(let x=0; x<w; x++){
+        const i = ro + x*4, j = no + x*4;
+        const l = (d[i] + d[i+1] + d[i+2]) / 765;
+        const wgt = (1 - mid) + mid * 1.8 * 4 * l * (1 - l);
+        const nL = n[j] * amt * wgt, cA = amt * chroma * wgt;
+        d[i]   += nL*inv + n[j+1]*cA;
+        d[i+1] += nL*inv + n[j+2]*cA;
+        d[i+2] += nL*inv + n[j+3]*cA;
+      }
+    } else if(chroma > 0){
+      for(let x=0; x<w; x++){
+        const i = ro + x*4, j = no + x*4;
+        const nL = n[j] * amt;
+        d[i]   += nL*inv + n[j+1]*amt*chroma;
+        d[i+1] += nL*inv + n[j+2]*amt*chroma;
+        d[i+2] += nL*inv + n[j+3]*amt*chroma;
+      }
+    } else {
+      for(let x=0; x<w; x++){
+        const i = ro + x*4, j = no + x*4;
+        const nL = n[j] * amt;
+        d[i] += nL; d[i+1] += nL; d[i+2] += nL;
+      }
     }
   }
   ctx.putImageData(id, 0, 0);
 }
 
 export function drawSpeckles(P, ctx, w, h){
-  const area = w * h;
+  const k = P._k || 1;
+  const area = w * h / (k * k);        // counted in design px: same specks at any size
   const rng = mulberry32(P.seed * 733 + 19);
 
   if(P.fleck > 0){
@@ -73,7 +107,7 @@ export function drawSpeckles(P, ctx, w, h){
     const count = Math.floor(area / 900 * P.fleck);
     for(let i=0; i<count; i++){
       const x = rng()*w, y = rng()*h;
-      const r = 0.5 + rng()*rng()*2.4;
+      const r = (0.5 + rng()*rng()*2.4) * k;
       ctx.fillStyle = cols[(rng()*cols.length)|0];
       ctx.globalAlpha = 0.5 + rng()*0.5;
       ctx.beginPath();
@@ -86,7 +120,7 @@ export function drawSpeckles(P, ctx, w, h){
     const count = Math.floor(area / 700 * P.dust);
     for(let i=0; i<count; i++){
       const x = rng()*w, y = rng()*h;
-      const r = 0.3 + rng()*rng()*1.4;
+      const r = (0.3 + rng()*rng()*1.4) * k;
       ctx.fillStyle = rng() < 0.5 ? P.paper : P.kInk;
       ctx.globalAlpha = 0.35 + rng()*0.5;
       ctx.beginPath();

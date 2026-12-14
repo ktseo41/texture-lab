@@ -14,9 +14,26 @@ export const DEFAULTS = {
   streakCount: 2, streakCurve: 0.6, streakWidth: 25, streakRainbow: 0.5, streakHue: 0,
   glowX: 50, glowY: 50, glowSize: 70, glowRound: 0.5, glowSoft: 0.4, glowWarp: 0.15,
   srcContrast: 0, srcBright: 0, posterize: 0,
-  // text (drawn into the source, so it screens into dots like everything else)
+  // text — one block. textPlace "source" draws it into the source, so it screens
+  // into dots like everything else (the original behaviour, kept as default so
+  // old links render the same); "top" draws it crisp over all effects
   textOn: false, text: "TEXTURE\nLAB", textSize: 18,
   textX: 50, textY: 50, textColor: "#111111", textAlpha: 1.0, textCursor: false,
+  textPlace: "source",       // source | top
+  textFont: "heavy",         // heavy | regular | serif | mono
+  textAlign: "left",         // left | center | right (lines inside the block)
+  textLine: 0.98,            // line height × size
+  textTrack: -0.03,          // letter spacing × size (em)
+  textWrap: 0,               // max line width, % of canvas width; 0 = no wrapping
+  // subject image (e.g. an app screenshot) composited crisp over everything;
+  // the pixels are not part of the state (like the source upload)
+  shotOn: false, shotX: 50, shotY: 50,
+  shotSize: 70,              // fits inside this % of the canvas
+  shotRadius: 24,            // corner radius, design px
+  shotShadow: 0.5,           // 0..1
+  shotBorder: false,         // hairline edge
+  // export: output = design size × exportScale (not a look param)
+  exportScale: 1,
   // halftone
   htOn: true,
   cell: 6, shape: "circle", dotGain: 1.0, dotMax: 1.45, dotMin: 0.02,
@@ -36,6 +53,10 @@ export const DEFAULTS = {
   // grain
   grainAmt: 0, grainSize: 1, grainChroma: 0.15, grainMid: 0,
 };
+
+// the user's content: kept when switching presets, left out of saved presets
+export const CONTENT_KEYS = Object.keys(DEFAULTS).filter(k =>
+  k === 'width' || k === 'height' || k === 'exportScale' || k.startsWith('text') || k.startsWith('shot'));
 
 // only keys that differ from DEFAULTS; values whose visual effect measured
 // below perception (pixel-diff audit, 2026-07) were dropped

@@ -50,8 +50,9 @@ function reliefTable(n, step, P, width, irr, seed, lit, kind){
   const mul = new Float32Array(n);
   const add = new Float32Array(n);
   const half = P.fgRefract * 0.5;
+  const k = P._k || 1;                  // output px per design px
   // micro-striation fades out with the lens: no refraction → untouched image
-  const micro = 3 * Math.min(1, P.fgRefract / 20);
+  const micro = 3 * k * Math.min(1, P.fgRefract / (20 * k));
   const ls = lit < 0 ? -1 : 1;
   const facet = kind === 'facet';
   for(let i=0; i<n; i++){
@@ -72,7 +73,7 @@ function reliefTable(n, step, P, width, irr, seed, lit, kind){
     const e = au > e0 ? (au - e0) / (1 - e0) : 0;         // groove between ridges
     const m = 0.45 + 1.1 * noise1(x/(width*4), seed+41);  // per-ridge strength
     pos[i] = au;
-    off[i] = g * half + (noise1(x/2.5, seed+23) - 0.5) * micro;
+    off[i] = g * half + (noise1(x/(2.5*k), seed+23) - 0.5) * micro;
     mul[i] = P.fgShade * m * (g * lit * (facet ? 0.26 : 0.38) - e*e * 0.42);
     add[i] = P.fgShade * m * spec * GLINT;
   }
@@ -88,7 +89,8 @@ function applyRelief(P, ctx, s, w, h, width, irr, seed){
   // per-row displacement axis of family A (the wave's axis turns with the rib)
   const axR = new Float32Array(h), ayR = new Float32Array(h);
   let bx = 0, by = 0;
-  let fsx = 240, fsy = 240;             // fade-noise wavelengths
+  const k = P._k || 1;
+  let fsx = 240 * k, fsy = 240 * k;     // fade-noise wavelengths (design px)
 
   if(pat === 'pyramid'){
     // pressed pyramids are lit from above in every real photo: rows read stronger than columns
@@ -127,12 +129,14 @@ function applyRelief(P, ctx, s, w, h, width, irr, seed){
   if(facet){
     tile = new Float32Array(TN * TN);
     for(let j=0; j<TN; j++) for(let i=0; i<TN; i++) tile[j*TN + i] = hash3(i, j, seed+71) - 0.5;
-    const lens = Math.min(1, P.fgRefract / 20);
-    peb = Math.min(1, P.fgFrost / 4) * lens * Math.min(3, 1 + P.fgRefract * 0.03);
-    pebGain = Math.min(1, P.fgFrost / 4) * P.fgShade * 0.14;
+    // frost / refraction compared in design px; peb is a displacement, so × k
+    const lens = Math.min(1, P.fgRefract / (20 * k));
+    peb = k * Math.min(1, P.fgFrost / (4 * k)) * lens * Math.min(3, 1 + P.fgRefract / k * 0.03);
+    pebGain = Math.min(1, P.fgFrost / (4 * k)) * P.fgShade * 0.14;
     wob = lens * (0.5 + irr * 0.8);
   }
   const WS = 1 / (width * 0.9);           // ridge wobble: about one bend per cell
+  const PEEL = 1 / (2 * k);               // orange-peel grain cell: 2 design px
 
   const out = ctx.createImageData(w, h);
   const o = out.data;
@@ -175,7 +179,7 @@ function applyRelief(P, ctx, s, w, h, width, irr, seed){
         a *= t; b *= 1 - t;
         gain = mulA[ia] * t + mulB[ib] * (1 - t);
         // orange-peel grain, about 2px
-        const gi = ((x >> 1) & 255) + (((y >> 1) & 255) << 8);
+        const gi = (((x * PEEL) | 0) & 255) + ((((y * PEEL) | 0) & 255) << 8);
         const gn = tile[gi], gm = tile[(gi + 4711) & 65535];
         a += gn * peb; b += gm * peb;
         gain += (gn + gm) * pebGain;
@@ -250,7 +254,7 @@ function applyLensCells(P, ctx, s, w, h, width, irr, seed){
   }
 
   // per-cell traits, cached by cell id: optical-centre drift + strength
-  const drift = irr * width * 0.9 * Math.min(1, P.fgRefract / 20); // no lens → no drift
+  const drift = irr * width * 0.9 * Math.min(1, P.fgRefract / (20 * (P._k || 1))); // no lens → no drift
   const cells = new Map();
   const cell = (ci, cj) => {
     const key = ci * 65536 + cj;
@@ -328,7 +332,8 @@ function applyLensCells(P, ctx, s, w, h, width, irr, seed){
 }
 
 export function applyFractalGlass(P, ctx, w, h){
-  const width = Math.max(4, P.fgWidth);
+  const k = P._k || 1;                  // output px per design px
+  const width = Math.max(4 * k, P.fgWidth);
   const irr = P.fgIrregular;
   const seed = P.seed;
 
@@ -367,7 +372,7 @@ export function applyFractalGlass(P, ctx, w, h){
     const t = u - Math.floor(u);            // 0..1 across the rib
     // lens: each rib samples a slice wider than itself → compressed copy,
     // plus a faint micro-striation (the fine wood-grain shimmer of the glass)
-    off[x] = (t - 0.5) * P.fgRefract + (noise1(x/2.5, seed+23) - 0.5) * 3;
+    off[x] = (t - 0.5) * P.fgRefract + (noise1(x/(2.5*k), seed+23) - 0.5) * 3 * k;
     // shading is only visible at the boundaries: a hairline specular with a
     // soft shadow beside it — flat rib interiors stay invisible, so the glass
     // reads through refraction, not through banding
@@ -396,7 +401,7 @@ export function applyFractalGlass(P, ctx, w, h){
     ff = new Float32Array(fgw * fgh);
     for(let j=0; j<fgh; j++)
       for(let i=0; i<fgw; i++)
-        ff[j*fgw + i] = vnoise(i*FSTEP/(width*2.5), j*FSTEP/240, seed+53);
+        ff[j*fgw + i] = vnoise(i*FSTEP/(width*2.5), j*FSTEP/(240*k), seed+53);
   }
 
   for(let y=0; y<h; y++){

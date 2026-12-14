@@ -8,52 +8,91 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-jp-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+<!-- text layer serif (Korean + Latin); canvas text waits for it via document.fonts.load -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 </head>
 <body data-theme="brutal">
+<script>try{var th=localStorage.getItem('texlab-theme');if(th==='calm')document.body.dataset.theme=th;}catch(e){}</script>
 
 <div id="stage">
   <canvas id="view"></canvas>
+  <!-- guides and drag outline: on screen only, never in exports -->
+  <div id="overlay" aria-hidden="true">
+    <svg id="guides" preserveAspectRatio="none"></svg>
+    <div id="hoverBox"></div>
+  </div>
+  <div id="stageTools">
+    <button id="guidesBtn" type="button" data-i18n="stage.guides" data-i18n-title="title.guides">GUIDES</button>
+    <button id="zoomBtn" type="button" data-i18n-title="title.zoom">100%</button>
+  </div>
   <div id="busy" data-i18n="busy">RENDERING…</div>
   <div id="zoomInfo" aria-hidden="true"><span id="zoomText"></span><svg class="ico" viewBox="0 0 12 12"><path d="M1 4.6V1H4.6M7.4 1H11V4.6M11 7.4V11H7.4M4.6 11H1V7.4"/></svg></div>
+
+  <!-- variations sheet: 3×3 nearby designs over the stage -->
+  <div id="varSheet" role="dialog" aria-modal="true" aria-labelledby="varTitle" hidden>
+    <div class="vs-head">
+      <div class="vs-title"><b id="varTitle" data-i18n="var.title">변주</b><span class="vs-sub" data-i18n="var.sub"></span></div>
+      <div class="vs-controls">
+        <div class="seg" id="varMode" role="radiogroup" data-i18n-title="title.varMode">
+          <button type="button" data-v="seed" data-i18n="var.mode.seed" data-i18n-title="title.var.seed">시드만</button><button type="button" data-v="colors" data-i18n="var.mode.colors" data-i18n-title="title.var.colors">색만</button><button type="button" data-v="nudge" data-i18n="var.mode.nudge" data-i18n-title="title.var.nudge">모양 조금</button><button type="button" data-v="shake" data-i18n="var.mode.shake" data-i18n-title="title.var.shake">크게 흔들기</button>
+        </div>
+        <label class="vs-opt" id="varSectionWrap"><span data-i18n="var.section">바꿀 곳</span><select id="varSection"></select></label>
+        <label class="vs-opt vs-lock" id="lockColorsWrap"><input type="checkbox" id="lockColors"><span data-i18n="var.lockColors">색 고정</span></label>
+        <label class="vs-opt vs-lock" id="lockSeedWrap"><input type="checkbox" id="lockSeed"><span data-i18n="var.lockSeed">시드 고정</span></label>
+        <span class="vs-spacer"></span>
+        <button type="button" id="varReroll" class="primary" data-i18n-title="title.varReroll"><span data-i18n="var.reroll">다시 뽑기</span></button>
+        <button type="button" id="varClose" class="vs-close" data-i18n-title="title.varClose" aria-label="close">✕</button>
+      </div>
+    </div>
+    <div class="vs-grid" id="varGrid"></div>
+    <div class="vs-foot" data-i18n="var.hint">칸을 누르면 그 모양을 가져옵니다</div>
+  </div>
 </div>
 
 <div id="resizer" role="separator" aria-orientation="vertical"></div>
 
 <div id="panel">
   <header id="masthead">
-    <h1>TEXTURE<br>LAB<span class="cursor">_</span></h1>
-    <p class="sub" data-i18n="app.sub">CMYK HALFTONE · PRINT GRUNGE · GRAIN GRADIENT</p>
-    <div id="langSwitch" role="tablist" aria-label="language">
-      <button data-lang="ko">한국어</button>
-      <button data-lang="en">EN</button>
-      <button data-lang="ja">日本語</button>
+    <h1 data-i18n-title="app.sub">TEXTURE LAB<span class="cursor">_</span></h1>
+    <div class="mh-tools">
+      <div class="seg mini" id="themeSwitch" role="radiogroup" data-i18n-title="title.theme">
+        <button type="button" data-v="brutal" data-i18n="theme.brutal">BRUTAL</button><button type="button" data-v="calm" data-i18n="theme.calm">CALM</button>
+      </div>
+      <div class="seg mini" id="langSwitch" role="radiogroup" aria-label="language">
+        <button type="button" data-lang="ko" title="한국어">KO</button><button type="button" data-lang="en" title="English">EN</button><button type="button" data-lang="ja" title="日本語">JA</button>
+      </div>
     </div>
   </header>
 
-  <div class="toolbar">
-    <div class="presetrow">
-      <select id="preset" aria-label="preset"></select>
-      <button id="savePreset" data-i18n-title="title.savePreset">SAVE</button>
-      <button id="delPreset" data-i18n-title="title.delPreset" hidden>DEL</button>
-    </div>
-    <div class="btnrow">
-      <button id="reset" data-i18n-title="title.reset">RESET</button>
-      <button id="rndSeed" data-i18n-title="title.rndSeed">SEED<svg class="ico fill" viewBox="0 0 8 8" aria-hidden="true"><path fill-rule="evenodd" d="M0 0H8V8H0ZM1.3 1.3V3H3V1.3ZM5 5V6.7H6.7V5ZM3.15 3.15V4.85H4.85V3.15Z"/></svg></button>
-      <button id="share" data-i18n-title="title.share">LINK</button>
-      <button id="saveJson" data-i18n-title="title.saveJson">JSON↓</button>
-      <button id="loadJson" data-i18n-title="title.loadJson">JSON↑</button>
-      <button id="export" class="primary">PNG↓</button>
-    </div>
-    <input type="file" id="jsonFile" accept="application/json" hidden>
-  </div>
-
   <details open>
-    <summary><span class="idx">01</span><span data-i18n="sec.canvas">캔버스 / 시드</span></summary>
+    <summary><span class="idx">01</span><span data-i18n="sec.canvas">크기</span></summary>
+    <div class="grp fmtgrp">
+      <div id="formats"></div>
+    </div>
     <div class="grp" id="g-canvas"></div>
   </details>
 
   <details open>
-    <summary><span class="idx">02</span><span data-i18n="sec.source">소스 (베이스 이미지)</span></summary>
+    <summary><span class="idx">02</span><span data-i18n="sec.look">모양 고르기</span></summary>
+    <div class="grp">
+      <div id="presetGrid" role="radiogroup"></div>
+      <div class="presetmeta">
+        <span id="presetStatus"></span>
+        <button type="button" id="savePreset" class="link" data-i18n-title="title.savePreset"><span data-i18n="presets.save">+ 지금 모양 저장</span></button>
+      </div>
+      <div class="lookbar">
+        <button type="button" id="undo" class="icon" data-i18n-title="title.undo" disabled><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.2L1.6 4.6L4 7M1.8 4.6H7.4A3 3 0 0 1 7.4 10.6H4.6"/></svg></button>
+        <button type="button" id="redo" class="icon" data-i18n-title="title.redo" disabled><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2.2L10.4 4.6L8 7M10.2 4.6H4.6A3 3 0 0 0 4.6 10.6H7.4"/></svg></button>
+        <button type="button" id="rndSeed" data-i18n-title="title.rndSeed">SEED<svg class="ico fill" viewBox="0 0 8 8" aria-hidden="true"><path fill-rule="evenodd" d="M0 0H8V8H0ZM1.3 1.3V3H3V1.3ZM5 5V6.7H6.7V5ZM3.15 3.15V4.85H4.85V3.15Z"/></svg></button>
+        <button type="button" id="varBtn" class="accent" data-i18n-title="title.varBtn"><span data-i18n="var.open">변주</span><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1H4.4V4.4H1ZM7.6 1H11V4.4H7.6ZM1 7.6H4.4V11H1ZM7.6 7.6H11V11H7.6Z"/></svg></button>
+        <button type="button" id="reset" data-i18n-title="title.reset">RESET</button>
+      </div>
+    </div>
+    <div class="grp" id="g-look"></div>
+  </details>
+
+  <details open>
+    <summary><span class="idx">03</span><span data-i18n="sec.source">소스 (베이스 이미지)</span></summary>
     <div class="grp" id="g-source"></div>
     <div class="grp">
       <div class="row">
@@ -65,7 +104,7 @@
   </details>
 
   <details open>
-    <summary><span class="idx">03</span><span data-i18n="sec.halftone">할프톤 스크린</span></summary>
+    <summary><span class="idx">04</span><span data-i18n="sec.halftone">할프톤 스크린</span></summary>
     <div class="grp" id="g-halftone"></div>
     <div class="grp">
       <div class="hint" data-i18n="ch.hint">채널별 스크린 각도와 판 어긋남 오프셋. 인쇄 표준: C=15° M=75° Y=0° K=45°</div>
@@ -75,24 +114,45 @@
   </details>
 
   <details open>
-    <summary><span class="idx">04</span><span data-i18n="sec.grunge">그런지 / 왜곡</span></summary>
-    <div class="grp" id="g-grunge"></div>
-  </details>
-
-  <details open>
     <summary><span class="idx">05</span><span data-i18n="sec.glass">프랙탈 글래스</span></summary>
     <div class="grp" id="g-glass"></div>
   </details>
 
   <details open>
-    <summary><span class="idx">06</span><span data-i18n="sec.grain">그레인</span></summary>
+    <summary><span class="idx">06</span><span data-i18n="sec.grunge">그런지</span></summary>
+    <div class="grp" id="g-grunge"></div>
+  </details>
+
+  <details open>
+    <summary><span class="idx">07</span><span data-i18n="sec.grain">그레인</span></summary>
     <div class="grp" id="g-grain"></div>
   </details>
 
   <details open>
-    <summary><span class="idx">07</span><span data-i18n="sec.text">텍스트</span></summary>
+    <summary><span class="idx">08</span><span data-i18n="sec.text">텍스트</span></summary>
     <div class="grp" id="g-text"></div>
   </details>
+
+  <details open>
+    <summary><span class="idx">09</span><span data-i18n="sec.shot">스크린샷</span></summary>
+    <div class="grp">
+      <div class="row">
+        <label data-i18n="shotFile">이미지</label>
+        <input type="file" id="shotFile" accept="image/*" class="file">
+        <button id="clearShot" data-i18n-title="title.clearShot" hidden>✕</button>
+      </div>
+      <div class="hint" data-i18n="hint.shotFile"></div>
+    </div>
+    <div class="grp" id="g-shot"></div>
+  </details>
+
+  <div id="filebar">
+    <span data-i18n="files.label">공유 · 파일</span>
+    <button type="button" id="share" class="link" data-i18n-title="title.share"><span data-i18n="files.link">링크 복사</span></button>
+    <button type="button" id="saveJson" class="link" data-i18n-title="title.saveJson"><span data-i18n="files.saveJson">JSON 저장</span></button>
+    <button type="button" id="loadJson" class="link" data-i18n-title="title.loadJson"><span data-i18n="files.loadJson">JSON 열기</span></button>
+    <input type="file" id="jsonFile" accept="application/json" hidden>
+  </div>
 
   <footer id="statusbar">
     <span id="stat-size">1200×800</span>
@@ -100,6 +160,16 @@
     <span id="stat-time">— ms</span>
     <a id="ghlink" href="https://github.com/ktseo41/texture-lab" target="_blank" rel="noopener">GITHUB ↗</a>
   </footer>
+
+  <!-- stays in view while the panel scrolls -->
+  <div id="exportbar">
+    <div class="seg" id="exportScale" role="radiogroup" data-i18n-title="title.exportScale">
+      <button type="button" data-v="1">×1</button><button type="button" data-v="2">×2</button><button type="button" data-v="3">×3</button><button type="button" data-v="4">×4</button>
+    </div>
+    <span id="outSize"></span>
+    <button type="button" id="copyImg" data-i18n-title="title.copy">COPY</button>
+    <button type="button" id="export" class="primary" data-i18n-title="title.export">PNG↓</button>
+  </div>
 </div>
 
 <div id="toast" hidden></div>

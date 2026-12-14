@@ -2,6 +2,7 @@
 // separate into CMYK and screen into dots.
 
 import { mulberry32, hex2rgb, vnoise } from './random.js';
+import { drawText } from './text.js';
 
 let uploadedImg = null;
 let uploadId = 0;
@@ -21,14 +22,19 @@ let fontGen = 0;
 export function bumpFontGen(){ fontGen++; }
 
 export function sourceKey(P){
-  return [P.width, P.height, P.seed, P.srcMode, P.srcBg, P.srcC1, P.srcC2, P.srcC3,
+  // text params only matter while the text is drawn into the source; on top
+  // it is an overlay, so moving it does not re-render the texture
+  const txt = P.textOn && P.textPlace !== 'top'
+    ? [1, P.text, P.textSize, P.textX, P.textY, P.textColor, P.textAlpha, P.textCursor,
+       P.textFont, P.textAlign, P.textLine, P.textTrack, P.textWrap, fontGen]
+    : [0];
+  return [P.width, P.height, P._k, P.seed, P.srcMode, P.srcBg, P.srcC1, P.srcC2, P.srcC3,
     P.srcC4, P.srcC5, P.blobColors,
     P.blobCount, P.blobScale, P.blobIrregular, P.blobSoft, P.gradAngle,
     P.streakCount, P.streakCurve, P.streakWidth, P.streakRainbow, P.streakHue,
     P.glowX, P.glowY, P.glowSize, P.glowRound, P.glowSoft, P.glowWarp,
     P.srcContrast, P.srcBright, P.posterize,
-    P.textOn, P.text, P.textSize, P.textX, P.textY, P.textColor, P.textAlpha,
-    P.textCursor, fontGen, uploadId].join('|');
+    ...txt, uploadId].join('|');
 }
 
 export function renderSource(P, srcCanvas){
@@ -119,34 +125,7 @@ export function renderSource(P, srcCanvas){
 
   // text — drawn last so contrast/posterize don't shift its color;
   // downstream halftone/grain screens it into the pattern
-  if(P.textOn && P.text){
-    const lines = String(P.text).split('\n');
-    const px = P.textSize / 100 * h;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, P.textAlpha));
-    ctx.font = `800 ${px}px "Pretendard Variable", Pretendard, sans-serif`;
-    if('letterSpacing' in ctx) ctx.letterSpacing = `${px * -0.03}px`;
-    // block centered at textX/textY, lines left-aligned inside it (masthead style)
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    const lh = px * 0.98;
-    const maxW = Math.max(...lines.map(ln => ctx.measureText(ln).width));
-    const x0 = P.textX / 100 * w - maxW / 2;
-    const y0 = P.textY / 100 * h - (lines.length - 1) * lh / 2;
-    ctx.fillStyle = P.textColor;
-    lines.forEach((ln, i) => ctx.fillText(ln, x0, y0 + i * lh));
-    if(P.textCursor){
-      const lastW = ctx.measureText(lines[lines.length - 1]).width;
-      const ux = x0 + lastW + px * 0.05, uy = y0 + (lines.length - 1) * lh;
-      ctx.textAlign = 'left';
-      ctx.lineWidth = Math.max(1, px * 0.045);
-      ctx.strokeStyle = '#111111';
-      ctx.strokeText('_', ux, uy);
-      ctx.fillStyle = '#f7d500';
-      ctx.fillText('_', ux, uy);
-    }
-    ctx.restore();
-  }
+  if(P.textPlace !== 'top') drawText(P, ctx, w, h);
 }
 
 // rotate a 0..1 rgb color around the hue wheel (deg), keeping lightness and saturation
@@ -259,7 +238,7 @@ function renderStreaks(P, ctx, w, h){
   lctx.putImageData(id, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.filter = 'blur(0.6px)';
+  ctx.filter = `blur(${0.6 * (P._k || 1)}px)`;
   ctx.drawImage(lo, 0, 0, w, h);
   ctx.filter = 'none';
 }
@@ -306,7 +285,7 @@ function renderGlow(P, ctx, w, h){
   lctx.putImageData(id, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.filter = 'blur(2px)';
+  ctx.filter = `blur(${2 * (P._k || 1)}px)`;
   ctx.drawImage(lo, 0, 0, w, h);
   ctx.filter = 'none';
 }

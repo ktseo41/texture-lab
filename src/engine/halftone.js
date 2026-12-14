@@ -5,33 +5,38 @@
 
 import { hash3, vnoise } from './random.js';
 
-export const CH_MARGIN = 40;   // extra border so offset layers don't clip
+export const CH_MARGIN = 40;   // extra border so offset layers don't clip (design px)
 const CHUNK = 2200;            // shapes per fill — giant single paths tessellate slowly
-const TSTEP = 6;               // turbulence field grid step (px)
+const TSTEP = 6;               // turbulence field grid step (design px)
 
-/* ---- coarse turbulence displacement field, bilinearly sampled per dot ---- */
-const turbCache = { key: '', dx: null, dy: null, gw: 0, gh: 0 };
+// all lengths below are in output pixels; P._k = output px per design px
+export function chMargin(P){ return Math.max(2, Math.ceil(CH_MARGIN * (P._k || 1))); }
 
-function getTurbField(P){
-  const key = [P.width, P.height, P.seed, P.turbScale].join('|');
-  if(key !== turbCache.key){
-    const gw = Math.ceil(P.width / TSTEP) + 3, gh = Math.ceil(P.height / TSTEP) + 3;
+/* ---- coarse turbulence displacement field, bilinearly sampled per dot ----
+   the noise is read at x / turbScale; turbScale is scaled with the export,
+   so the warp lands on the same spot of the picture at any size */
+function getTurbField(P, cache){
+  const step = TSTEP * (P._k || 1);
+  const key = [P.width, P.height, P.seed, P.turbScale, step].join('|');
+  const tc = cache.turb;
+  if(key !== tc.key){
+    const gw = Math.ceil(P.width / step) + 3, gh = Math.ceil(P.height / step) + 3;
     const dx = new Float32Array(gw*gh), dy = new Float32Array(gw*gh);
-    const tScale = 1 / Math.max(1, P.turbScale);
+    const tScale = 1 / Math.max(1 * (P._k || 1), P.turbScale);
     for(let j=0; j<gh; j++){
       for(let i=0; i<gw; i++){
-        const x = i*TSTEP, y = j*TSTEP;
+        const x = i*step, y = j*step;
         dx[j*gw+i] = vnoise(x*tScale, y*tScale, P.seed+13);
         dy[j*gw+i] = vnoise(x*tScale, y*tScale, P.seed+47);
       }
     }
-    Object.assign(turbCache, { key, dx, dy, gw, gh });
+    Object.assign(tc, { key, dx, dy, gw, gh, step });
   }
-  return turbCache;
+  return tc;
 }
 
-function sampleTurb(arr, gw, x, y){
-  const fx = x / TSTEP, fy = y / TSTEP;
+function sampleTurb(arr, gw, step, x, y){
+  const fx = x / step, fy = y / step;
   const xi = fx|0, yi = fy|0;
   const u = fx - xi, v = fy - yi;
   const a = arr[yi*gw+xi], b = arr[yi*gw+xi+1];
@@ -39,34 +44,37 @@ function sampleTurb(arr, gw, x, y){
   return (a + (b-a)*u) * (1-v) + (c + (d-c)*u) * v;
 }
 
-/* ---- per-channel rasterized layers, cached until a dot param changes ---- */
-const chCache = {};
-
-export function getChannelLayer(P, ch, srcKey, src, w, h){
-  const key = srcKey + '‖' + [w, h, P.seed, P.cell, P.shape, P.dotGain, P.dotMax, P.dotMin,
+/* ---- per-channel rasterized layers, cached until a dot param changes ----
+   cache = the render's cache set (pipeline.js). A one-off export cache is
+   transient: the four channels share one canvas, drawn and composited in turn. */
+export function getChannelLayer(P, ch, srcKey, src, w, h, cache){
+  const key = srcKey + '‖' + [w, h, P._k, P.seed, P.cell, P.shape, P.dotGain, P.dotMax, P.dotMin,
     P.sizeJitter, P.posJitter, P.roughness, P.turbAmt, P.turbScale, ch.ang, ch.ink].join(',');
-  let e = chCache[ch.sid];
+  const slot = cache.transient ? 'tmp' : ch.sid;
+  const M = chMargin(P);
+  let e = cache.ch[slot];
   if(!e || e.key !== key){
     const cv = (e && e.cv) || document.createElement('canvas');
-    cv.width = w + CH_MARGIN*2; cv.height = h + CH_MARGIN*2;
+    cv.width = w + M*2; cv.height = h + M*2;
     const c2 = cv.getContext('2d');
     c2.save();
-    c2.translate(CH_MARGIN, CH_MARGIN);
-    drawScreen(P, c2, src, w, h, ch);
+    c2.translate(M, M);
+    drawScreen(P, c2, src, w, h, ch, cache);
     c2.restore();
-    chCache[ch.sid] = e = { key, cv };
+    cache.ch[slot] = e = { key, cv };
   }
   return e.cv;
 }
 
-function drawScreen(P, ctx, src, w, h, ch){
+function drawScreen(P, ctx, src, w, h, ch, cache){
   const s = P.cell;
   const ang = ch.ang * Math.PI / 180;
   const cosA = Math.cos(ang), sinA = Math.sin(ang);
   const cx = w/2, cy = h/2;
   const n = Math.ceil(Math.hypot(w, h) / 2 / s) + 2;
   const turb = P.turbAmt;
-  const tf = turb > 0 ? getTurbField(P) : null;
+  const tf = turb > 0 ? getTurbField(P, cache) : null;
+  const kz = P._k || 1;
   const rough = P.roughness;
   const maxR = s * 0.72 * P.dotMax;
   const shape = P.shape;
@@ -77,7 +85,7 @@ function drawScreen(P, ctx, src, w, h, ch){
   ctx.fillStyle = ch.ink;
   ctx.beginPath();
   let inPath = 0;
-  const M = CH_MARGIN;
+  const M = chMargin(P);
 
   for(let i=-n; i<=n; i++){
     for(let j=-n; j<=n; j++){
@@ -91,8 +99,8 @@ function drawScreen(P, ctx, src, w, h, ch){
       if(tf){
         const tx = x < 0 ? 0 : x >= w ? w-1 : x;
         const ty = y < 0 ? 0 : y >= h ? h-1 : y;
-        sx += sampleTurb(tf.dx, tf.gw, tx, ty) * turb;
-        sy += sampleTurb(tf.dy, tf.gw, tx, ty) * turb;
+        sx += sampleTurb(tf.dx, tf.gw, tf.step, tx, ty) * turb;
+        sy += sampleTurb(tf.dy, tf.gw, tf.step, tx, ty) * turb;
       }
       const px = sx < 0 ? 0 : sx >= w ? w-1 : sx|0;
       const py = sy < 0 ? 0 : sy >= h ? h-1 : sy|0;
@@ -119,7 +127,7 @@ function drawScreen(P, ctx, src, w, h, ch){
 
       let rr = s * 0.72 * Math.sqrt(v) * P.dotMax;
       if(P.sizeJitter > 0) rr *= 1 + (h1 - 0.5) * 2 * P.sizeJitter;
-      if(rr <= 0.18) continue;
+      if(rr <= 0.18 * kz) continue;   // sub-pixel dots (design px)
       if(rr > maxR * 1.35) rr = maxR * 1.35;
 
       let dx = x, dy = y;
@@ -133,7 +141,7 @@ function drawScreen(P, ctx, src, w, h, ch){
         addShape(ctx, dx, dy, rr * (1 - rough*0.18), shape, ang, s);
         inPath++;
         const sr = rr * (0.28 + 0.42*h2) * rough * 1.2;
-        if(sr > 0.25){
+        if(sr > 0.25 * kz){
           const a1 = h1 * Math.PI * 2, a2 = h3v * Math.PI * 2;
           addShape(ctx, dx + Math.cos(a1)*rr*0.62, dy + Math.sin(a1)*rr*0.62, sr, 'circle', 0, s);
           addShape(ctx, dx + Math.cos(a2)*rr*0.7, dy + Math.sin(a2)*rr*0.7, sr*0.75, 'circle', 0, s);

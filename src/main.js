@@ -1,15 +1,25 @@
 import './styles/base.css';
 import './styles/themes.css';
 
-import { DEFAULTS, PRESETS } from './state/params.js';
+import { DEFAULTS, PRESETS, CONTENT_KEYS } from './state/params.js';
+import { FORMATS, EXPORT_SCALES, MAX_SIDE, MAX_AREA, guideKind } from './state/formats.js';
 import { readURL, scheduleURLUpdate, shareURL } from './state/url.js';
 import { exportPresetJSON, importPresetJSON } from './state/presetIO.js';
-import { render } from './engine/pipeline.js';
-import { setUploadedImage, clearUploadedImage, bumpFontGen } from './engine/source.js';
-import { buildControls, syncUI, updateVisibility, relabelControls, updateDirty } from './ui/controls.js';
+import { render, renderExport } from './engine/pipeline.js';
+import { outputSize } from './engine/scale.js';
+import { setUploadedImage, clearUploadedImage, hasUploadedImage, bumpFontGen } from './engine/source.js';
+import { setShotImage, clearShotImage, hasShotImage, shotBox } from './engine/overlay.js';
+import { textBox, textFontSpec, textFit } from './engine/text.js';
+import { buildControls, syncUI, setSeg, updateVisibility, relabelControls, updateDirty, groupOf } from './ui/controls.js';
+import { createHistory } from './state/history.js';
+import { createPresetGrid } from './ui/presetGrid.js';
+import { createVariations } from './ui/variations.js';
+import { VARY_SECTIONS } from './state/mutate.js';
 import { t, initLang, setLang, getLang, applyStatic } from './i18n.js';
 
 let P = { ...DEFAULTS };
+// the selected preset ('printGrunge' | 'u:<name>'): the reset baseline
+let currentPreset = '';
 
 const view = document.getElementById('view');
 const busy = document.getElementById('busy');
@@ -19,6 +29,7 @@ const statTime = document.getElementById('stat-time');
 
 /* ---------- render scheduling ---------- */
 let pending = false;
+let exporting = false;
 function requestRender(){
   if(pending) return;
   pending = true;
@@ -36,44 +47,243 @@ function requestRender(){
         console.error(err);
       }finally{
         pending = false;
-        busy.classList.remove('on');
+        if(!exporting) busy.classList.remove('on');
+        placeOverlay();
       }
     }, 0);
   });
 }
 
-/* ---------- mobile preview: tap toggles fit <-> actual size ---------- */
+/* ---------- stage: fit <-> actual size ----------
+   mobile: tap the preview (as before). desktop: the 100% button, so a click
+   on the canvas stays free for dragging text and the screenshot */
 const stage = document.getElementById('stage');
 const zoomInfo = document.getElementById('zoomInfo');
 const zoomText = document.getElementById('zoomText');
+const zoomBtn = document.getElementById('zoomBtn');
 const mobileMQ = window.matchMedia('(max-width: 768px)');
 
 function updateZoomInfo(){
   if(!view.width) return;
   const pct = Math.round(view.clientWidth / view.width * 100);
   zoomText.textContent = `${view.width}×${view.height} · ${pct}%`;
+  zoomBtn.textContent = stage.classList.contains('actual') ? t('stage.zoomFit') : t('stage.zoom100');
 }
-new ResizeObserver(updateZoomInfo).observe(view);
+new ResizeObserver(() => { updateZoomInfo(); placeOverlay(); }).observe(view);
 
-function togglePreview(e){
-  if(!mobileMQ.matches) return;
-  // keep the tapped spot centered when switching to actual size
-  const r = view.getBoundingClientRect();
-  const clamp01 = n => Math.min(1, Math.max(0, n));
-  const fx = clamp01((e.clientX - r.left) / r.width), fy = clamp01((e.clientY - r.top) / r.height);
-  const actual = stage.classList.toggle('actual');
-  if(actual){
+// the stage tools are fixed (they must not scroll away at 100%): pin them to the stage's right edge
+const stageTools = document.getElementById('stageTools');
+new ResizeObserver(() => {
+  stageTools.style.right = (window.innerWidth - stage.getBoundingClientRect().right + 14) + 'px';
+}).observe(stage);
+
+// fx, fy: the spot (0..1 of the canvas) to keep centered when going to actual size
+function setActual(on, fx = 0.5, fy = 0.5){
+  stage.classList.toggle('actual', on);
+  if(on){
     stage.scrollLeft = view.offsetLeft + fx * view.offsetWidth - stage.clientWidth / 2;
     stage.scrollTop = view.offsetTop + fy * view.offsetHeight - stage.clientHeight / 2;
   }
   updateZoomInfo();
+  placeOverlay();
+}
+
+let suppressClick = false;
+function togglePreview(e){
+  if(!mobileMQ.matches) return;
+  if(suppressClick){ suppressClick = false; return; }
+  const r = view.getBoundingClientRect();
+  const clamp01 = n => Math.min(1, Math.max(0, n));
+  setActual(!stage.classList.contains('actual'),
+    clamp01((e.clientX - r.left) / r.width), clamp01((e.clientY - r.top) / r.height));
 }
 view.addEventListener('click', togglePreview);
 zoomInfo.addEventListener('click', togglePreview);
-mobileMQ.addEventListener('change', () => { if(!mobileMQ.matches) stage.classList.remove('actual'); });
+zoomBtn.addEventListener('click', () => setActual(!stage.classList.contains('actual')));
+mobileMQ.addEventListener('change', () => { if(!mobileMQ.matches) setActual(false); });
 
 // first render can race webfont loading — re-render text with the real font
 document.fonts.ready.then(() => { bumpFontGen(); requestRender(); });
+
+// canvas text only uses a webfont that is already loaded, and the Korean /
+// Japanese faces come in subsets: load exactly the glyphs the text needs
+function ensureTextFont(){
+  if(!P.textOn || !P.text) return;
+  const spec = textFontSpec(P, 40);
+  try{ if(document.fonts.check(spec, P.text)) return; }catch{ return; }
+  document.fonts.load(spec, P.text).then(faces => {
+    if(faces.length){ bumpFontGen(); requestRender(); }
+  }).catch(() => {});
+}
+
+/* ---------- on-screen overlay: guides + drag outline (never exported) ---------- */
+const overlay = document.getElementById('overlay');
+const guidesSvg = document.getElementById('guides');
+const hoverBox = document.getElementById('hoverBox');
+const guidesBtn = document.getElementById('guidesBtn');
+let showGuides = false;
+try{ showGuides = localStorage.getItem('texlab-guides') === '1'; }catch{}
+let hoverTarget = null;   // 'text' | 'shot' | null
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, text){
+  const el = document.createElementNS(SVGNS, tag);
+  for(const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if(text) el.textContent = text;
+  return el;
+}
+
+function drawGuides(){
+  guidesSvg.replaceChildren();
+  guidesSvg.style.display = showGuides ? '' : 'none';
+  if(!showGuides || !view.clientWidth) return;
+  const W = P.width, H = P.height;
+  const u = W / view.clientWidth;               // design px per screen px
+  guidesSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const line = (x1, y1, x2, y2, dash) => {
+    // dark under-stroke + yellow stroke: readable on light and dark textures
+    guidesSvg.append(svgEl('line', { x1, y1, x2, y2, class: 'g-under' }));
+    guidesSvg.append(svgEl('line', { x1, y1, x2, y2, class: dash ? 'g-line dash' : 'g-line' }));
+  };
+  const rect = (x, y, w, h, cls) => guidesSvg.append(svgEl('rect', { x, y, width: w, height: h, class: cls }));
+  const label = (x, y, txt, anchor = 'start') => guidesSvg.append(svgEl('text', {
+    x, y, 'font-size': 11 * u, 'text-anchor': anchor, class: 'g-label',
+    'stroke-width': 3 * u,
+  }, txt));
+  // thirds and center lines for every format
+  for(const f of [1 / 3, 2 / 3]){ line(W * f, 0, W * f, H, true); line(0, H * f, W, H * f, true); }
+  line(W / 2, 0, W / 2, H); line(0, H / 2, W, H / 2);
+
+  const kind = guideKind(W, H);
+  const pad = 8 * u;
+  if(kind === 'story'){
+    // the story UI covers about 250 px at the top and 340 px at the bottom of 1920
+    const top = H * 250 / 1920, bot = H * 340 / 1920;
+    rect(0, 0, W, top, 'g-zone');
+    rect(0, H - bot, W, bot, 'g-zone');
+    label(pad, top - pad, t('guide.storyTop'));
+    label(pad, H - bot + pad + 11 * u, t('guide.storyBottom'));
+  } else if(kind === 'feed'){
+    // profile grids show posts cropped to 3:4, centered
+    const cw = Math.min(W, H * 3 / 4), ch = Math.min(H, W * 4 / 3);
+    const x = (W - cw) / 2, y = (H - ch) / 2;
+    rect(x, y, cw, ch, 'g-frame');
+    label(x + pad, y + pad + 11 * u, t('guide.grid34'));
+  } else if(kind === 'poster'){
+    const m = Math.min(W, H) * 0.05;
+    rect(m, m, W - 2 * m, H - 2 * m, 'g-frame');
+    label(m + pad, m + pad + 11 * u, t('guide.margin') + ' 5%');
+  }
+}
+
+function drawHoverBox(){
+  const b = hoverTarget === 'text' ? textBox(P) : hoverTarget === 'shot' ? shotBox(P) : null;
+  if(!b || !view.clientWidth){ hoverBox.style.display = 'none'; return; }
+  const s = view.clientWidth / P.width;
+  Object.assign(hoverBox.style, {
+    display: 'block',
+    left: b.x * s + 'px', top: b.y * s + 'px', width: b.w * s + 'px', height: b.h * s + 'px',
+  });
+}
+
+// keep the overlay exactly over the canvas content box (scrolls with the stage)
+function placeOverlay(){
+  Object.assign(overlay.style, {
+    left: view.offsetLeft + view.clientLeft + 'px',
+    top: view.offsetTop + view.clientTop + 'px',
+    width: view.clientWidth + 'px',
+    height: view.clientHeight + 'px',
+  });
+  drawGuides();
+  drawHoverBox();
+}
+window.addEventListener('resize', placeOverlay);
+
+function setGuides(on){
+  showGuides = on;
+  guidesBtn.classList.toggle('on', on);
+  try{ localStorage.setItem('texlab-guides', on ? '1' : '0'); }catch{}
+  placeOverlay();
+}
+guidesBtn.addEventListener('click', () => setGuides(!showGuides));
+guidesBtn.classList.toggle('on', showGuides);
+
+/* ---------- drag text / screenshot on the canvas ---------- */
+function toDesign(e){
+  const r = view.getBoundingClientRect();
+  const left = r.left + view.clientLeft, top = r.top + view.clientTop;
+  return {
+    x: (e.clientX - left) / view.clientWidth * P.width,
+    y: (e.clientY - top) / view.clientHeight * P.height,
+  };
+}
+
+// topmost first: text sits above the screenshot when it is on top
+function hitTest(pt){
+  const slack = 6 * P.width / Math.max(1, view.clientWidth);  // 6 screen px
+  const inside = b => b && pt.x >= b.x - slack && pt.x <= b.x + b.w + slack
+    && pt.y >= b.y - slack && pt.y <= b.y + b.h + slack;
+  const tb = textBox(P), sb = shotBox(P);
+  if(P.textPlace === 'top' && inside(tb)) return 'text';
+  if(inside(sb)) return 'shot';
+  if(inside(tb)) return 'text';
+  return null;
+}
+
+let drag = null;
+const DRAG_KEYS = { text: ['textX', 'textY'], shot: ['shotX', 'shotY'] };
+const round1 = v => Math.round(v * 10) / 10;
+
+view.addEventListener('pointerdown', e => {
+  if(e.button !== 0 || exporting) return;
+  // in actual-size view a finger pans the stage instead
+  if(e.pointerType === 'touch' && stage.classList.contains('actual')) return;
+  const pt = toDesign(e);
+  const target = hitTest(pt);
+  if(!target) return;
+  const [kx, ky] = DRAG_KEYS[target];
+  drag = { target, id: e.pointerId, sx: pt.x, sy: pt.y, ox: P[kx], oy: P[ky], moved: false, cx: e.clientX, cy: e.clientY };
+  view.setPointerCapture(e.pointerId);
+  hoverTarget = target;
+  drawHoverBox();
+});
+
+view.addEventListener('pointermove', e => {
+  if(drag && e.pointerId === drag.id){
+    if(!drag.moved && Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < 4) return;
+    drag.moved = true;
+    const pt = toDesign(e);
+    const [kx, ky] = DRAG_KEYS[drag.target];
+    P[kx] = round1(Math.min(100, Math.max(0, drag.ox + (pt.x - drag.sx) / P.width * 100)));
+    P[ky] = round1(Math.min(100, Math.max(0, drag.oy + (pt.y - drag.sy) / P.height * 100)));
+    syncUI(P, [kx, ky]);
+    requestRender();
+    return;
+  }
+  if(e.pointerType !== 'mouse') return;
+  const target = hitTest(toDesign(e));
+  view.style.cursor = target ? 'move' : '';
+  if(target !== hoverTarget){ hoverTarget = target; drawHoverBox(); }
+});
+
+function endDrag(e){
+  if(!drag || e.pointerId !== drag.id) return;
+  const moved = drag.moved;
+  drag = null;
+  if(view.hasPointerCapture(e.pointerId)) view.releasePointerCapture(e.pointerId);
+  if(e.pointerType !== 'mouse'){ hoverTarget = null; drawHoverBox(); }
+  if(moved){
+    suppressClick = true;              // a drag is not a tap-to-zoom
+    setTimeout(() => { suppressClick = false; }, 0);
+    onParamChange();
+  }
+}
+view.addEventListener('pointerup', endDrag);
+view.addEventListener('pointercancel', endDrag);
+view.addEventListener('pointerleave', () => {
+  if(drag) return;
+  hoverTarget = null; view.style.cursor = ''; drawHoverBox();
+});
 
 /* ---------- user presets (localStorage) ---------- */
 const USER_PRESET_KEY = 'texlab-userpresets';
@@ -90,15 +300,28 @@ function resolvePreset(v){
 }
 
 function baselineOf(){
-  const sel = document.getElementById('preset');
-  return { ...DEFAULTS, ...resolvePreset(sel.value) };
+  return { ...DEFAULTS, ...resolvePreset(currentPreset) };
 }
 
-function onParamChange(){
-  scheduleURLUpdate(P, document.getElementById('preset').value);
+// the section the user touched last: what "shape a little" varies
+let lastSection = null;
+
+function onParamChange(key){
+  if(typeof key === 'string'){
+    const g = groupOf(key);
+    if(VARY_SECTIONS.includes(g)) lastSection = g;
+  }
+  scheduleURLUpdate(P, currentPreset);
   updateVisibility(P);
-  updateDirty(P, baselineOf());
+  const base = baselineOf();
+  updateDirty(P, base);
+  presetGrid.setModified(Object.keys(DEFAULTS).some(k => !CONTENT_KEYS.includes(k) && P[k] !== base[k]));
+  presetGrid.maybeRefresh();
+  syncCanvasExtras();
+  ensureTextFont();
+  updateTextFitNote();
   requestRender();
+  if(!restoring) scheduleCommit();
 }
 
 // fold sections whose feature is inactive in the current state
@@ -106,126 +329,365 @@ function updateSections(P){
   const open = {
     'g-halftone': P.htOn,
     'g-glass': P.fgOn,
-    'g-grunge': P.turbAmt > 0 || P.fleck > 0 || P.dust > 0,
+    'g-grunge': P.fleck > 0 || P.dust > 0,
     'g-grain': P.grainAmt > 0,
+    'g-text': P.textOn,
   };
   for(const [gid, on] of Object.entries(open)){
     document.getElementById(gid).closest('details').open = on;
   }
 }
 
+/* ---------- undo / redo ----------
+   A step ends when a drag is released, after a pause in typing or keyboard
+   nudging, or right away for buttons (preset, SEED, RESET, a variation).
+   Snapshots are whole states; identical ones are skipped. */
+const history = createHistory(50);
+const undoBtn = document.getElementById('undo');
+const redoBtn = document.getElementById('redo');
+let restoring = false;
+let commitTimer = null;
+let pointerHeld = false;
+let commitOnRelease = false;
+const snapshot = () => ({ P, ps: currentPreset });
+
+function updateUndoButtons(){
+  undoBtn.disabled = !history.canUndo();
+  redoBtn.disabled = !history.canRedo();
+}
+function commitNow(){
+  clearTimeout(commitTimer);
+  commitOnRelease = false;
+  history.commit(snapshot());
+  updateUndoButtons();
+}
+function scheduleCommit(){
+  clearTimeout(commitTimer);
+  // mid-drag (slider, canvas, color picker): one step, closed on release
+  if(pointerHeld){ commitOnRelease = true; return; }
+  commitTimer = setTimeout(commitNow, 650);
+}
+// a button action: close the step in progress first, so it stays its own step
+function step(fn){
+  commitNow();
+  fn();
+  commitNow();
+}
+window.addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+const release = () => {
+  pointerHeld = false;
+  // after the input / change events that the release itself fires
+  if(commitOnRelease) setTimeout(commitNow, 0);
+};
+window.addEventListener('pointerup', release, true);
+window.addEventListener('pointercancel', release, true);
+
+function restore(s){
+  if(!s) return;
+  clearTimeout(commitTimer);
+  restoring = true;
+  try{
+    P = { ...s.P };
+    currentPreset = s.ps;
+    presetGrid.setValue(currentPreset);
+    syncUI(P);
+    onParamChange();
+  }finally{ restoring = false; }
+  updateUndoButtons();
+}
+function undo(){ commitNow(); restore(history.undo()); }
+function redo(){ commitNow(); restore(history.redo()); }
+undoBtn.addEventListener('click', undo);
+redoBtn.addEventListener('click', redo);
+
+// fields with their own text undo keep it: the shortcut only acts elsewhere
+function typingTarget(el){
+  if(!el) return false;
+  if(el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+  return el.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'color', 'button', 'file'].includes(el.type);
+}
+document.addEventListener('keydown', e => {
+  if(!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const isUndo = k === 'z' && !e.shiftKey;
+  const isRedo = (k === 'z' && e.shiftKey) || (k === 'y' && e.ctrlKey && !e.metaKey);
+  if(!isUndo && !isRedo) return;
+  if(typingTarget(document.activeElement) || variations.isOpen()) return;
+  e.preventDefault();
+  isUndo ? undo() : redo();
+});
+
 /* ---------- controls ---------- */
 initLang();
 buildControls(() => P, onParamChange, baselineOf);
 applyStatic();
 
-/* ---------- presets ---------- */
-const presetSel = document.getElementById('preset');
-const savePresetBtn = document.getElementById('savePreset');
-const delPresetBtn = document.getElementById('delPreset');
-
-function populatePresetSelect(){
-  const cur = presetSel.value;
-  presetSel.innerHTML = '';
-  const factory = document.createElement('optgroup');
-  factory.label = t('presets.factory');
-  for(const id of Object.keys(PRESETS)){
-    const o = document.createElement('option');
-    o.value = id; o.textContent = t('preset.' + id);
-    factory.appendChild(o);
-  }
-  presetSel.appendChild(factory);
-  const names = Object.keys(loadUserPresets());
-  if(names.length){
-    const mine = document.createElement('optgroup');
-    mine.label = t('presets.user');
-    for(const n of names){
-      const o = document.createElement('option');
-      o.value = 'u:' + n; o.textContent = n;
-      mine.appendChild(o);
-    }
-    presetSel.appendChild(mine);
-  }
-  if(cur && [...presetSel.options].some(o => o.value === cur)) presetSel.value = cur;
-  delPresetBtn.hidden = !presetSel.value.startsWith('u:');
+// shown under the text size when a line was too wide and the block shrank
+const fitNote = document.createElement('div');
+fitNote.className = 'hint fitnote';
+fitNote.hidden = true;
+{
+  const sizeRow = document.querySelector('#g-text .row[data-k="textSize"]');
+  const after = sizeRow.nextElementSibling?.classList.contains('hint') ? sizeRow.nextElementSibling : sizeRow;
+  after.after(fitNote);
 }
-populatePresetSelect();
+function updateTextFitNote(){
+  const f = textFit(P);
+  fitNote.hidden = !(P.textOn && f < 0.995);
+  if(!fitNote.hidden) fitNote.textContent = t('note.textFit').replace('{p}', Math.round(f * 100));
+}
 
-// keepSize: carry the current canvas size over unless the preset sets its own
-function applyPreset(v, keepSize = false){
-  const size = keepSize ? { width: P.width, height: P.height } : {};
-  P = { ...DEFAULTS, ...size, ...resolvePreset(v) };
+/* ---------- format chips (canvas section) ---------- */
+const formatsBox = document.getElementById('formats');
+const fmtBtns = [];
+for(const f of FORMATS){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'fmt';
+  b.innerHTML = `<b>${f.ratio}</b><span></span>`;
+  b.addEventListener('click', () => {
+    P.width = f.w; P.height = f.h; P.exportScale = f.scale;
+    syncUI(P, ['width', 'height']);
+    onParamChange();
+  });
+  formatsBox.appendChild(b);
+  fmtBtns.push({ b, f });
+}
+// swap orientation sits in the width row, between the two size fields
+const swapBtn = document.createElement('button');
+swapBtn.type = 'button'; swapBtn.className = 'swap'; swapBtn.textContent = '⇅';
+swapBtn.addEventListener('click', () => {
+  [P.width, P.height] = [P.height, P.width];
+  syncUI(P, ['width', 'height']);
+  onParamChange();
+});
+{
+  const widthRow = document.querySelector('#g-canvas .row');
+  widthRow.insertBefore(swapBtn, widthRow.querySelector('.rst'));
+}
+
+function labelFormats(){
+  for(const { b, f } of fmtBtns){
+    b.querySelector('span').textContent = t('fmt.' + f.id);
+    b.title = f.id === 'poster' ? t('title.fmtPoster')
+      : t('title.fmt').replace('{w}', f.w).replace('{h}', f.h).replace('{s}', f.scale);
+  }
+  swapBtn.title = t('title.swap');
+}
+
+/* ---------- export scale + output size ---------- */
+const scaleBox = document.getElementById('exportScale');
+const outSize = document.getElementById('outSize');
+const fitsCanvas = (w, h) => w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_AREA;
+for(const b of scaleBox.children){
+  b.addEventListener('click', () => {
+    if(b.disabled) return;
+    P.exportScale = +b.dataset.v;
+    onParamChange();
+  });
+}
+
+// everything outside the generated controls that follows P
+function syncCanvasExtras(){
+  if(!EXPORT_SCALES.includes(P.exportScale)) P.exportScale = 1;
+  setSeg(scaleBox, P.exportScale);
+  for(const b of scaleBox.children){
+    const o = outputSize(P, +b.dataset.v);
+    b.disabled = !fitsCanvas(o.w, o.h);
+    b.title = b.disabled ? t('title.scaleTooBig') : `${o.w}×${o.h}`;
+  }
+  const o = outputSize(P, P.exportScale);
+  outSize.title = t('export.out').replace('{w}', o.w).replace('{h}', o.h);
+  outSize.innerHTML = '';
+  const lab = document.createElement('small');
+  lab.textContent = t('export.outLabel');
+  outSize.append(lab, `${o.w}×${o.h}`);
+  for(const { b, f } of fmtBtns) b.classList.toggle('on', f.w === P.width && f.h === P.height);
+}
+
+/* ---------- presets: visual picker ---------- */
+function presetItems(){
+  const out = Object.keys(PRESETS).map(id => ({
+    value: id, name: t('presetShort.' + id), title: t('preset.' + id), user: false, params: PRESETS[id],
+  }));
+  for(const [n, params] of Object.entries(loadUserPresets())){
+    out.push({ value: 'u:' + n, name: n, title: t('presets.user') + ' · ' + n, user: true, params });
+  }
+  return out;
+}
+
+const presetGrid = createPresetGrid(document.getElementById('presetGrid'), {
+  items: presetItems,
+  size: () => ({ w: P.width, h: P.height }),
+  labels: () => ({ del: t('title.delPresetNamed'), mod: t('presets.modified') }),
+  onMark: updatePresetStatus,
+  onPick: v => step(() => {
+    currentPreset = v;
+    presetGrid.setValue(v);
+    applyPreset(v, true);
+  }),
+  onDelete: deletePreset,
+});
+document.getElementById('savePreset').addEventListener('click', savePreset);
+document.getElementById('presetGrid').closest('details').addEventListener('toggle', e => {
+  if(e.target.open) presetGrid.fill();
+});
+
+// under the grid: the selected look's full name, and whether it was changed
+function updatePresetStatus(v, modified){
+  const el = document.getElementById('presetStatus');
+  const name = !v ? t('presets.none') : v.startsWith('u:') ? v.slice(2) : t('preset.' + v);
+  el.textContent = name;
+  el.title = name;
+  el.classList.toggle('mod', modified);
+  el.dataset.mod = modified ? t('presets.modified') : '';
+}
+
+// keepContent: switching looks keeps what the user made (canvas size, text and
+// its settings, the screenshot layer, export scale); only the style changes
+function applyPreset(v, keepContent = false){
+  const keep = {};
+  if(keepContent) for(const k of CONTENT_KEYS) keep[k] = P[k];
+  P = { ...DEFAULTS, ...resolvePreset(v), ...keep };
   syncUI(P);
   updateSections(P);
   onParamChange();
 }
-presetSel.addEventListener('change', () => {
-  delPresetBtn.hidden = !presetSel.value.startsWith('u:');
-  applyPreset(presetSel.value, true);
-});
 
-savePresetBtn.addEventListener('click', () => {
+function savePreset(){
   const name = (prompt(t('prompt.presetName')) || '').trim();
   if(!name) return;
   const u = loadUserPresets();
   const d = {};
-  // canvas size is not part of a preset
-  for(const k of Object.keys(DEFAULTS)) if(k !== 'width' && k !== 'height' && P[k] !== DEFAULTS[k]) d[k] = P[k];
+  // a preset is a look: canvas size, text, screenshot and export scale stay out
+  for(const k of Object.keys(DEFAULTS)) if(!CONTENT_KEYS.includes(k) && P[k] !== DEFAULTS[k]) d[k] = P[k];
   u[name] = d;
   saveUserPresets(u);
-  presetSel.value = '';
-  populatePresetSelect();
-  presetSel.value = 'u:' + name;
-  delPresetBtn.hidden = false;
-  scheduleURLUpdate(P, presetSel.value);
-  updateDirty(P, baselineOf());
+  step(() => {
+    currentPreset = 'u:' + name;
+    presetGrid.build();
+    presetGrid.setValue(currentPreset);
+    onParamChange();
+  });
   toast(t('toast.presetSaved'));
-});
+}
 
-delPresetBtn.addEventListener('click', () => {
-  const v = presetSel.value;
+function deletePreset(v){
   if(!v.startsWith('u:')) return;
   const name = v.slice(2);
   if(!confirm(t('confirm.presetDelete').replace('{name}', name))) return;
   const u = loadUserPresets();
   delete u[name];
   saveUserPresets(u);
-  presetSel.value = Object.keys(PRESETS)[0];
-  populatePresetSelect();
-  scheduleURLUpdate(P, presetSel.value);
-  updateDirty(P, baselineOf());
+  presetGrid.build();
+  if(currentPreset === v){
+    // the look stays on screen; only the reset baseline moves to the defaults
+    step(() => {
+      currentPreset = '';
+      presetGrid.setValue('');
+      onParamChange();
+    });
+  }
   toast(t('toast.presetDeleted'));
-});
+}
 
-/* ---------- toolbar ---------- */
+/* ---------- look toolbar ---------- */
+// RESET goes back to the selected preset. Loaded images stay loaded (just
+// hidden by the reset switches), so an undo brings everything back
 document.getElementById('reset').addEventListener('click', () => {
-  clearUploadedImage();
-  uploadInput.value = '';
-  clearUploadBtn.hidden = true;
-  applyPreset(presetSel.value);
+  step(() => applyPreset(currentPreset));
   toast(t('toast.reset'));
 });
 
-document.getElementById('rndSeed').addEventListener('click', () => {
+document.getElementById('rndSeed').addEventListener('click', () => step(() => {
   P.seed = 1 + Math.floor(Math.random() * 99999);
   syncUI(P); onParamChange();
-});
+}));
 
-document.getElementById('export').addEventListener('click', () => {
-  view.toBlob(b => {
+/* ---------- variations sheet ---------- */
+const varBtn = document.getElementById('varBtn');
+const variations = createVariations({
+  getP: () => P,
+  activeSection: () => lastSection,
+  onOpenChange: open => {
+    varBtn.classList.toggle('on', open);
+    stage.classList.toggle('varying', open);
+    if(open) setActual(false);
+  },
+  onAdopt: V => step(() => {
+    P = { ...V };
+    syncUI(P);
+    onParamChange();
+  }),
+});
+varBtn.addEventListener('click', () => variations.isOpen() ? variations.close() : variations.open());
+
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+// the finished image at the export scale. ×1 reuses the preview canvas
+// (overlays are drawn into it; guides are DOM, so never part of it)
+async function renderFinal(){
+  const k = P.exportScale || 1;
+  if(k === 1 && !pending) return view;
+  const o = outputSize(P, k);
+  exporting = true;
+  busy.textContent = t('busy.export').replace('{w}', o.w).replace('{h}', o.h);
+  busy.classList.add('on');
+  try{
+    const t0 = performance.now();
+    await nextFrame();
+    const cv = await renderExport(P, k, nextFrame);
+    statTime.textContent = `${Math.round(performance.now() - t0)} ms ×${k}`;
+    return cv;
+  }finally{
+    exporting = false;
+    busy.textContent = t('busy');
+    if(!pending) busy.classList.remove('on');
+  }
+}
+
+const toBlob = cv => new Promise((res, rej) =>
+  cv.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+
+document.getElementById('export').addEventListener('click', async () => {
+  if(exporting) return;
+  try{
+    const k = P.exportScale || 1;
+    const b = await toBlob(await renderFinal());
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
-    a.download = `texture-${P.seed}.png`;
+    a.download = k === 1 ? `texture-${P.seed}.png` : `texture-${P.seed}@${k}x.png`;
     a.click();
-    URL.revokeObjectURL(a.href);
-  }, 'image/png');
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }catch(err){
+    console.error(err);
+    toast(t('toast.exportFail'));
+  }
+});
+
+document.getElementById('copyImg').addEventListener('click', async () => {
+  if(exporting) return;
+  if(!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined'){
+    toast(t('toast.copyUnsupported'));
+    return;
+  }
+  // the item takes a promise so the write starts inside the click (Safari needs that)
+  const blob = renderFinal().then(toBlob);
+  try{
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast(t('toast.copied'));
+  }catch(err){
+    console.warn(err);
+    blob.catch(() => {});
+    toast(t('toast.copyFail'));
+  }
 });
 
 document.getElementById('share').addEventListener('click', async () => {
-  const url = shareURL(P, presetSel.value);
+  const url = shareURL(P, currentPreset);
+  const hasImage = (P.shotOn && hasShotImage()) || (P.srcMode === 'image' && hasUploadedImage());
   try{
     await navigator.clipboard.writeText(url);
-    toast(t('toast.link'));
+    toast(t(hasImage ? 'toast.linkNoImage' : 'toast.link'));
   }catch{
     toast(t('toast.linkFail'));
   }
@@ -238,8 +700,8 @@ document.getElementById('jsonFile').addEventListener('change', async e => {
   const f = e.target.files[0];
   if(!f) return;
   try{
-    P = await importPresetJSON(f);
-    syncUI(P); updateSections(P); onParamChange();
+    const Q = await importPresetJSON(f);
+    step(() => { P = Q; syncUI(P); updateSections(P); onParamChange(); });
     toast(t('toast.preset'));
   }catch{ toast(t('toast.jsonFail')); }
   e.target.value = '';
@@ -268,17 +730,115 @@ clearUploadBtn.addEventListener('click', () => {
   toast(t('toast.uploadCleared'));
 });
 
+/* ---------- screenshot layer: file input, drop on the stage, paste ---------- */
+const shotInput = document.getElementById('shotFile');
+const clearShotBtn = document.getElementById('clearShot');
+let shotURL = null;
+
+function loadShot(file, fromInput = false){
+  if(!file || !file.type.startsWith('image/')) return false;
+  // a pasted / dropped image replaces whatever the file field last showed
+  if(!fromInput) shotInput.value = '';
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    if(shotURL) URL.revokeObjectURL(shotURL);
+    shotURL = url;
+    setShotImage(img);
+    P.shotOn = true;
+    clearShotBtn.hidden = false;
+    syncUI(P, ['shotOn']);
+    document.getElementById('g-shot').closest('details').open = true;
+    onParamChange();
+    toast(t('toast.shotLoaded'));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast(t('toast.shotFail')); };
+  img.src = url;
+  return true;
+}
+function dropShot(){
+  clearShotImage();
+  if(shotURL){ URL.revokeObjectURL(shotURL); shotURL = null; }
+  shotInput.value = '';
+  clearShotBtn.hidden = true;
+}
+shotInput.addEventListener('change', e => { loadShot(e.target.files[0], true); });
+clearShotBtn.addEventListener('click', () => {
+  dropShot();
+  P.shotOn = false;
+  syncUI(P, ['shotOn']);
+  onParamChange();
+  toast(t('toast.shotCleared'));
+});
+
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+stage.addEventListener('dragover', e => {
+  if(!hasFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  stage.classList.add('dropping');
+});
+stage.addEventListener('dragleave', e => {
+  if(!stage.contains(e.relatedTarget)) stage.classList.remove('dropping');
+});
+stage.addEventListener('drop', e => {
+  stage.classList.remove('dropping');
+  if(!hasFiles(e)) return;
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
+  if(f) loadShot(f);
+});
+
+// paste an image anywhere (text pastes into fields work as usual)
+document.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if(!item) return;
+  if(loadShot(item.getAsFile())) e.preventDefault();
+});
+
 /* ---------- language ---------- */
 const langBtns = [...document.querySelectorAll('#langSwitch button')];
 function applyLang(l){
   setLang(l);
-  langBtns.forEach(b => b.classList.toggle('on', b.dataset.lang === getLang()));
+  langBtns.forEach(b => {
+    b.classList.toggle('on', b.dataset.lang === getLang());
+    b.setAttribute('aria-checked', b.dataset.lang === getLang() ? 'true' : 'false');
+  });
   applyStatic();
   relabelControls();
-  populatePresetSelect();
+  presetGrid.build();
+  presetGrid.setValue(currentPreset);
+  labelFormats();
+  syncCanvasExtras();
+  updateZoomInfo();
+  updateTextFitNote();
+  variations.relabel();
+  drawGuides();
 }
-langBtns.forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
-applyLang(getLang());
+langBtns.forEach(b => {
+  b.setAttribute('role', 'radio');
+  b.addEventListener('click', () => applyLang(b.dataset.lang));
+});
+
+/* ---------- theme: brutal (print shop) / calm (neutral studio) ----------
+   UI-only, so it lives in localStorage, not in the URL. index.html applies the
+   saved theme before first paint */
+const THEMES = ['brutal', 'calm'];
+const themeBtns = [...document.querySelectorAll('#themeSwitch button')];
+function applyTheme(th){
+  if(!THEMES.includes(th)) th = 'brutal';
+  document.body.dataset.theme = th;
+  themeBtns.forEach(b => {
+    b.classList.toggle('on', b.dataset.v === th);
+    b.setAttribute('aria-checked', b.dataset.v === th ? 'true' : 'false');
+  });
+  try{ localStorage.setItem('texlab-theme', th); }catch{}
+}
+themeBtns.forEach(b => {
+  b.setAttribute('role', 'radio');
+  b.addEventListener('click', () => applyTheme(b.dataset.v));
+});
+applyTheme(document.body.dataset.theme);
 
 /* ---------- panel resize ---------- */
 const panel = document.getElementById('panel');
@@ -315,19 +875,28 @@ function toast(msg){
   el.hidden = false;
   el.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.classList.remove('on'); el.hidden = true; }, 2200);
+  toastTimer = setTimeout(() => { el.classList.remove('on'); el.hidden = true; }, 2600);
 }
 
 /* ---------- init: URL state > first preset ---------- */
 const fromURL = readURL();
 if(fromURL && (Object.keys(fromURL.params).length || fromURL.ps)){
   P = { ...DEFAULTS, ...fromURL.params };
-  if(fromURL.ps && [...presetSel.options].some(o => o.value === fromURL.ps)){
-    presetSel.value = fromURL.ps;
-    delPresetBtn.hidden = !fromURL.ps.startsWith('u:');
-  }
-  syncUI(P); updateSections(P); updateVisibility(P); updateDirty(P, baselineOf()); requestRender();
+  if(fromURL.ps && presetGrid.has(fromURL.ps)) currentPreset = fromURL.ps;
+  restoring = true;
+  presetGrid.build();
+  presetGrid.setValue(currentPreset);
+  syncUI(P); updateSections(P);
+  onParamChange();
+  restoring = false;
 } else {
-  presetSel.value = Object.keys(PRESETS)[0];
-  applyPreset(presetSel.value);
+  currentPreset = Object.keys(PRESETS)[0];
+  restoring = true;
+  presetGrid.build();
+  presetGrid.setValue(currentPreset);
+  applyPreset(currentPreset);
+  restoring = false;
 }
+applyLang(getLang());
+history.reset(snapshot());
+updateUndoButtons();
