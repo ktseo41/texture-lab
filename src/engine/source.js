@@ -1,7 +1,7 @@
 // source stage — the continuous-tone base image that later stages
 // separate into CMYK and screen into dots.
 
-import { mulberry32, hex2rgb } from './random.js';
+import { mulberry32, hex2rgb, vnoise } from './random.js';
 
 let uploadedImg = null;
 let uploadId = 0;
@@ -24,6 +24,8 @@ export function sourceKey(P){
   return [P.width, P.height, P.seed, P.srcMode, P.srcBg, P.srcC1, P.srcC2, P.srcC3,
     P.srcC4, P.srcC5, P.blobColors,
     P.blobCount, P.blobScale, P.blobIrregular, P.blobSoft, P.gradAngle,
+    P.streakCount, P.streakCurve, P.streakWidth, P.streakRainbow,
+    P.glowX, P.glowY, P.glowSize, P.glowRound, P.glowSoft, P.glowWarp,
     P.srcContrast, P.srcBright, P.posterize,
     P.textOn, P.text, P.textSize, P.textX, P.textY, P.textColor, P.textAlpha,
     P.textCursor, fontGen, uploadId].join('|');
@@ -40,6 +42,10 @@ export function renderSource(P, srcCanvas){
     let dw, dh;
     if(ir > cr){ dh = h; dw = h*ir; } else { dw = w; dh = w/ir; }
     ctx.drawImage(uploadedImg, (w-dw)/2, (h-dh)/2, dw, dh);
+  } else if(P.srcMode === 'streaks'){
+    renderStreaks(P, ctx, w, h);
+  } else if(P.srcMode === 'glow'){
+    renderGlow(P, ctx, w, h);
   } else if(P.srcMode === 'linear'){
     const a = P.gradAngle * Math.PI / 180;
     const rl = (Math.abs(Math.cos(a))*w + Math.abs(Math.sin(a))*h) / 2;
@@ -141,4 +147,140 @@ export function renderSource(P, srcCanvas){
     }
     ctx.restore();
   }
+}
+
+/* ---- light streaks: a backlit surface — crisp bright rim, wide glow falling off into
+   the lit side, near-black on the other; R and B are offset at the rim like a lens fringe ---- */
+function renderStreaks(P, ctx, w, h){
+  const sc = 2, lw = Math.ceil(w/sc), lh = Math.ceil(h/sc);
+  const lo = document.createElement('canvas'); lo.width = lw; lo.height = lh;
+  const lctx = lo.getContext('2d');
+  const id = lctx.createImageData(lw, lh), d = id.data;
+  const rng = mulberry32(P.seed * 7919 + 3);
+  const bg = hex2rgb(P.srcBg).map(v => v/255);
+  const rim = hex2rgb(P.srcC1).map(v => v/255);
+  const body = hex2rgb(P.srcC2).map(v => v/255);
+  const warm = hex2rgb(P.srcC3).map(v => v/255);
+  const L = Math.min(w, h);
+  const a = P.gradAngle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const n = Math.max(1, P.streakCount|0);
+  const st = [];
+  for(let k=0; k<n; k++){
+    const u0 = (rng()-0.5) * 0.5;
+    st.push({
+      o: (n === 1 ? 0 : (k/(n-1) - 0.5) * 0.42) + (rng()-0.5)*0.14,
+      A: P.streakCurve * 0.32 * (0.6 + rng()*0.8) * (rng() < 0.5 ? -1 : 1),
+      kk: 1.5 + P.streakCurve * 5 * (0.6 + rng()*0.8),
+      u0,
+      W: P.streakWidth / 100 * (0.7 + rng()*0.6),
+      side: n === 2 ? (k === 0 ? 1 : -1) * (rng() < 0.5 ? -1 : 1) : (rng() < 0.5 ? -1 : 1),
+      uc: u0 + (rng()-0.5) * 0.3,               // brightest point along the rim
+      span: 0.45 + rng()*0.45,
+      amp: 0.8 + rng()*0.4,
+    });
+  }
+  // two streaks face each other (hourglass) when their lit sides point apart
+  if(n === 2 && st[0].side === st[1].side) st[1].side *= -1;
+  const ew = 0.0045;                            // rim sharpness (fraction of the short side)
+  const fr = 0.0015 + P.streakRainbow * 0.007;  // red/blue offset at the rim
+  const sm = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e*e*(3-2*e);
+  const lit = (t, W) => {
+    const edge = sm((t + ew) / (2*ew));
+    const tp = t > 0 ? t : 0;
+    const bodyI = Math.exp(-Math.pow(tp / W, 1.1));
+    const rimI = Math.exp(-tp / (W*0.045)) * 1.6 + Math.exp(-tp / (W*0.22)) * 0.7;
+    const halo = t < 0 ? Math.exp(t / (W*0.04)) * 0.3 : 0;
+    return edge * (0.75*bodyI + rimI) + (1 - edge) * halo;
+  };
+  const I = [0, 0, 0];
+  for(let y=0; y<lh; y++){
+    for(let x=0; x<lw; x++){
+      const X = (x*sc - w/2) / L, Y = (y*sc - h/2) / L;
+      const u = X*ca + Y*sa, v = -X*sa + Y*ca;
+      I[0] = I[1] = I[2] = 0;
+      let p1 = 0, p2 = 0;
+      for(const s of st){
+        const th = Math.tanh((u - s.u0) * s.kk);
+        const c = s.o + s.A * th;
+        const dc = s.A * s.kk * (1 - th*th);
+        const t = (v - c) / Math.sqrt(1 + dc*dc) * s.side;
+        if(t < -0.25) continue;
+        const env = s.amp * (0.12 + 0.88 * Math.exp(-(((u - s.uc) / s.span) ** 2)));
+        // the fringe shows mostly where the rim is brightest
+        const f2 = fr * env;
+        I[0] += env * lit(t + f2, s.W);         // red spills outward past the rim
+        const g = env * lit(t, s.W);
+        I[1] += g;
+        // keep the two strongest lights to find where lobes meet
+        if(g > p1){ p2 = p1; p1 = g; } else if(g > p2) p2 = g;
+        I[2] += env * lit(t - f2*0.6, s.W);     // blue stays inside
+      }
+      const q = (y*lw + x)*4;
+      // a warm flare where two lobes meet (color 3)
+      // only the rims count (overlapping bodies stay blue)
+      const wm = n > 1 ? sm((Math.sqrt(p1 * p2) - 0.4) / 0.9) * (0.4 + P.streakRainbow * 0.6) : 0;
+      for(let ch=0; ch<3; ch++){
+        const Ic = I[ch];
+        const m = sm((Ic - 0.45) / 1.1);        // body color -> rim color as light builds
+        let col = body[ch] + (rim[ch] - body[ch]) * m;
+        col += (warm[ch] - col) * wm;
+        const al = 1 - Math.exp(-1.7 * Ic);
+        d[q+ch] = 255 * (bg[ch] + (col - bg[ch]) * al);
+      }
+      d[q+3] = 255;
+    }
+  }
+  lctx.putImageData(id, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.filter = 'blur(0.6px)';
+  ctx.drawImage(lo, 0, 0, w, h);
+  ctx.filter = 'none';
+}
+
+/* ---- glow: a soft rounded light field on a dark ground, core -> mid -> rim -> background ---- */
+function renderGlow(P, ctx, w, h){
+  const sc = 2, lw = Math.ceil(w/sc), lh = Math.ceil(h/sc);
+  const lo = document.createElement('canvas'); lo.width = lw; lo.height = lh;
+  const lctx = lo.getContext('2d');
+  const id = lctx.createImageData(lw, lh), d = id.data;
+  // colors run across the glow along the gradient angle (color 3 -> 2 -> 1);
+  // the shape is only a soft mask, so the field never reads as a target
+  const ramp = [P.srcC3, P.srcC2, P.srcC1].map(hex2rgb);
+  const bg = hex2rgb(P.srcBg);
+  const soft = Math.max(0.05, P.glowSoft);
+  const cx = P.glowX/100 * lw, cy = P.glowY/100 * lh;
+  const a = P.glowSize/100 * lw/2, b = P.glowSize/100 * lh/2;
+  const pe = 2 + P.glowRound * 6;           // 2 = ellipse, 8 = rounded rectangle
+  const ang = P.gradAngle * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+  const warp = P.glowWarp, seed = P.seed;
+  const sm = t => t*t*(3-2*t);
+  for(let y=0; y<lh; y++){
+    for(let x=0; x<lw; x++){
+      const nx = x/lw*2.2, ny = y/lh*2.2;
+      const wx = vnoise(nx, ny, seed+11) * warp;
+      const wy = vnoise(nx + 7, ny, seed+13) * warp;
+      const X = (x - cx)/a + wx, Y = (y - cy)/b + wy;
+      const r = Math.pow(Math.pow(Math.abs(X), pe) + Math.pow(Math.abs(Y), pe), 1/pe);
+      // mask: full inside, soft falloff into the background
+      const m = 1 - sm(Math.min(1, Math.max(0, (r - (1 - soft*0.6)) / (soft*1.6))));
+      // color position along the angle, bent by a second, slower noise
+      let t = 0.5 + 0.5 * (X*ca + Y*sa) / 1.15 + vnoise(nx*0.7 + 3, ny*0.7, seed+17) * warp * 0.6;
+      t = Math.min(1, Math.max(0, t)) * 2;
+      const k = t >= 1 ? 1 : 0, f = t - k;
+      const A = ramp[k], B = ramp[k+1];
+      const q = (y*lw + x)*4;
+      for(let c=0; c<3; c++){
+        const col = A[c] + (B[c]-A[c])*f;
+        d[q+c] = bg[c] + (col - bg[c]) * m;
+      }
+      d[q+3] = 255;
+    }
+  }
+  lctx.putImageData(id, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.filter = 'blur(2px)';
+  ctx.drawImage(lo, 0, 0, w, h);
+  ctx.filter = 'none';
 }

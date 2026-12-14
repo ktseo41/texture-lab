@@ -4,13 +4,15 @@ export const DEFAULTS = {
   // canvas
   width: 1200, height: 800, seed: 7,
   // source
-  srcMode: "blobs",          // blobs | linear | image
+  srcMode: "blobs",          // blobs | linear | streaks | glow | image
   srcBg: "#9a9a92",
   srcC1: "#2b2b2b", srcC2: "#e8e4d8", srcC3: "#555550",
   srcC4: "#8a4a3a", srcC5: "#3a5a6a",
   blobColors: 3,
   blobCount: 6, blobScale: 55, blobIrregular: 0.5, blobSoft: 30,
   gradAngle: 45,
+  streakCount: 2, streakCurve: 0.6, streakWidth: 25, streakRainbow: 0.5,
+  glowX: 50, glowY: 50, glowSize: 70, glowRound: 0.5, glowSoft: 0.4, glowWarp: 0.15,
   srcContrast: 0, srcBright: 0, posterize: 0,
   // text (drawn into the source, so it screens into dots like everything else)
   textOn: false, text: "TEXTURE\nLAB", textSize: 18,
@@ -32,7 +34,7 @@ export const DEFAULTS = {
   // grunge
   turbAmt: 0, turbScale: 40, fleck: 0, dust: 0,
   // grain
-  grainAmt: 0, grainSize: 1, grainChroma: 0.15,
+  grainAmt: 0, grainSize: 1, grainChroma: 0.15, grainMid: 0,
 };
 
 // only keys that differ from DEFAULTS; values whose visual effect measured
@@ -87,5 +89,20 @@ export const PRESETS = {
     fgOn:true, fgWidth:32, fgIrregular:0, fgRefract:143,
     fgShade:0.34, fgDispersion:0.46, fgFrost:23.5, fgFade:1,
     grainAmt:0.06,
+  },
+  // ⑦–⑧ built from X bookmark references (2026-12)
+  lightStreaks: {
+    seed: 9,
+    srcMode:"streaks", srcBg:"#07080d", srcC1:"#eef2ff", srcC2:"#4d72f0", srcC3:"#ff8a4a",
+    gradAngle:70, streakCount:2, streakCurve:1, streakWidth:30, streakRainbow:0.5,
+    htOn:false,
+    grainAmt:0.3, grainChroma:0.14, grainMid:0.5,
+  },
+  colorGlow: {
+    seed: 11,
+    srcMode:"glow", srcBg:"#020205", srcC1:"#ff9a3c", srcC2:"#e04ad8", srcC3:"#2f5bff",
+    gradAngle:90, glowX:50, glowY:48, glowSize:70, glowRound:0.45, glowSoft:0.55, glowWarp:0.3,
+    htOn:false,
+    grainAmt:0.2, grainChroma:0.1,
   },
 };

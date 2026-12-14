@@ -11,14 +11,14 @@ A parametric web tool for generating **CMYK halftone · print grunge · grain gr
 ## Features
 
 - **CMYK halftone screening** — per-channel angles/offsets, 5 dot shapes, dot gain, jitter, edge roughness, plate misregistration
-- **Source stage** — organic color blobs (1–5 colors), linear gradient, or your own uploaded image
+- **Source stage** — organic color blobs (1–5 colors), linear gradient, backlit light curves (crisp rim, wide falloff, lens fringe, a warm flare where two meet), a soft color glow on black, or your own uploaded image
 - **Print grunge** — turbulence warp, CMY flecks, dust/speckle
 - **Fractal glass** — patterned-glass look with refraction, chromatic dispersion, frost, and a line fade. 4 glass patterns modelled on photos of real glass: vertical flutes, wavy flutes, a pyramid grid, and square lens cells that go from clear to mosaic to per-cell repeats as refraction rises
-- **Film grain** — mono or chroma noise, sized 1–6 px
+- **Film grain** — mono or chroma noise, sized 1–6 px, optionally gathered into the mid tones
 - **Text layer** — drawn into the source, so it halftones/grains together with the artwork instead of sitting on top
 - **Deterministic seeds** — the same seed always renders the same texture
 - **Shareable URLs** — the whole state is encoded into `?p=`, so any texture is a link
-- **Presets** — 6 factory presets + save your own (localStorage / JSON export)
+- **Presets** — 8 factory presets + save your own (localStorage / JSON export)
 - **PNG export** at any canvas size, Korean/English/Japanese UI
 - **Mobile layout** — stage and panel stack on narrow screens; tap the preview to switch between fit-to-screen and actual size, with size and zoom shown
 

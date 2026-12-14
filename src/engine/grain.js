@@ -32,6 +32,20 @@ export function applyGrain(P, ctx, w, h){
   const chroma = P.grainChroma;
   const n = getGrainNoise(P, w, h);
   const len = w*h*4;
+  // mid-tone weighting: grain gathers in mid brightness, shadows/highlights stay clean
+  const mid = P.grainMid || 0;
+  if(mid > 0){
+    for(let i=0; i<len; i+=4){
+      const l = (d[i] + d[i+1] + d[i+2]) / 765;
+      const wgt = (1 - mid) + mid * 1.8 * 4 * l * (1 - l);
+      const nL = n[i] * amt * wgt, cA = amt * chroma * wgt, inv = 1 - chroma;
+      d[i]   += nL*inv + n[i+1]*cA;
+      d[i+1] += nL*inv + n[i+2]*cA;
+      d[i+2] += nL*inv + n[i+3]*cA;
+    }
+    ctx.putImageData(id, 0, 0);
+    return;
+  }
   if(chroma > 0){
     const inv = 1 - chroma;
     for(let i=0; i<len; i+=4){
