@@ -2,7 +2,7 @@
 // separate into CMYK and screen into dots.
 
 import { mulberry32, hex2rgb, vnoise } from './random.js';
-import { drawText } from './text.js';
+import { drawText, clearTextCache } from './text.js';
 
 let uploadedImg = null;
 let uploadId = 0;
@@ -19,7 +19,7 @@ export function hasUploadedImage(){ return !!uploadedImg; }
 
 // bumped when webfonts finish loading so cached text renders with the real font
 let fontGen = 0;
-export function bumpFontGen(){ fontGen++; }
+export function bumpFontGen(){ fontGen++; clearTextCache(); }
 
 export function sourceKey(P){
   // text params only matter while the text is drawn into the source; on top
@@ -37,10 +37,12 @@ export function sourceKey(P){
     ...txt, uploadId].join('|');
 }
 
-export function renderSource(P, srcCanvas){
+export function renderSource(P, srcCanvas, needData = false){
   const w = P.width, h = P.height;
-  srcCanvas.width = w; srcCanvas.height = h;
+  const resized = srcCanvas.width !== w || srcCanvas.height !== h;
+  if(resized){ srcCanvas.width = w; srcCanvas.height = h; }
   const ctx = srcCanvas.getContext('2d');
+  if(!resized) ctx.clearRect(0, 0, w, h);
   const rng = mulberry32(P.seed * 1013 + 77);
 
   if(P.srcMode === 'image' && uploadedImg){
@@ -108,7 +110,8 @@ export function renderSource(P, srcCanvas){
   }
 
   // contrast / brightness / posterize
-  if(P.srcContrast !== 0 || P.srcBright !== 0 || P.posterize > 0){
+  let imgData = null;
+  if(P.srcContrast !== 0 || P.srcBright !== 0 || P.posterize >= 2){
     const id = ctx.getImageData(0, 0, w, h), d = id.data;
     const cf = (259 * (P.srcContrast + 255)) / (255 * (259 - P.srcContrast));
     const br = P.srcBright;
@@ -116,16 +119,21 @@ export function renderSource(P, srcCanvas){
     for(let i=0; i<d.length; i+=4){
       for(let j=0; j<3; j++){
         let v = cf * (d[i+j] - 128) + 128 + br;
-        if(lv > 0) v = Math.round(Math.round(v / 255 * (lv-1)) / (lv-1) * 255);
+        if(lv >= 2) v = Math.round(Math.round(v / 255 * (lv-1)) / (lv-1) * 255);
         d[i+j] = v < 0 ? 0 : v > 255 ? 255 : v;
       }
     }
     ctx.putImageData(id, 0, 0);
+    if(needData) imgData = d;
   }
 
   // text — drawn last so contrast/posterize don't shift its color;
   // downstream halftone/grain screens it into the pattern
-  if(P.textPlace !== 'top') drawText(P, ctx, w, h);
+  if(P.textPlace !== 'top' && P.textOn && P.text){
+    drawText(P, ctx, w, h);
+    imgData = null;
+  }
+  return imgData;
 }
 
 // rotate a 0..1 rgb color around the hue wheel (deg), keeping lightness and saturation

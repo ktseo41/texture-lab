@@ -9,7 +9,12 @@ import { drawText } from './text.js';
 let shotImg = null;
 let shotId = 0;
 export function setShotImage(img){ shotImg = img; shotId++; clipCache.key = ''; }
-export function clearShotImage(){ shotImg = null; shotId++; clipCache.key = ''; }
+export function clearShotImage(){
+  shotImg = null;
+  shotId++;
+  if(clipCache.cv){ clipCache.cv.width = clipCache.cv.height = 0; clipCache.cv = null; }
+  clipCache.key = '';
+}
 export function hasShotImage(){ return !!shotImg; }
 
 // box in pixels of a w × h canvas: the image fit inside shotSize % of the canvas
@@ -37,15 +42,16 @@ function roundRectPath(ctx, x, y, w, h, r){
 
 // the rounded, resampled screenshot, cached so dragging only moves it
 const clipCache = { key: '', cv: null };
-function clippedShot(P, dw, dh){
+function clippedShot(P, dw, dh, transient = false){
   const W = Math.max(1, Math.round(dw)), H = Math.max(1, Math.round(dh));
   const k = P._k || 1;
   const key = [shotId, W, H, P.shotRadius, P.shotBorder, k].join('|');
-  if(clipCache.key === key) return clipCache.cv;
-  const cv = clipCache.cv || document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  if(!transient && clipCache.key === key) return clipCache.cv;
+  const cv = transient ? document.createElement('canvas') : (clipCache.cv || document.createElement('canvas'));
+  const resized = cv.width !== W || cv.height !== H;
+  if(resized){ cv.width = W; cv.height = H; }
   const c = cv.getContext('2d');
-  c.clearRect(0, 0, W, H);
+  if(!resized) c.clearRect(0, 0, W, H);
   c.save();
   roundRectPath(c, 0, 0, W, H, P.shotRadius);
   c.clip();
@@ -61,15 +67,17 @@ function clippedShot(P, dw, dh){
     roundRectPath(c, lw / 2, lw / 2, W - lw, H - lw, P.shotRadius - lw / 2);
     c.stroke();
   }
-  Object.assign(clipCache, { key, cv });
+  if(!transient) Object.assign(clipCache, { key, cv });
   return cv;
 }
 
-export function drawShot(P, ctx, w, h){
+export function drawShot(P, ctx, w, h, cache){
   const b = shotBox(P, w, h);
   if(!b) return;
+  const transient = !!(cache && cache.transient);
   const x = Math.round(b.x), y = Math.round(b.y);
-  const cv = clippedShot(P, b.w, b.h);
+  const cv = clippedShot(P, b.w, b.h, transient);
+  const cw = cv.width, ch = cv.height;
   const m = Math.min(w, h);
   ctx.save();
   if(P.shotShadow > 0){
@@ -81,19 +89,20 @@ export function drawShot(P, ctx, w, h){
   }
   ctx.drawImage(cv, x, y);
   ctx.restore();
+  if(transient){ cv.width = cv.height = 0; }
   if(P.shotBorder){
     // and a dark one just outside (reads on light backgrounds)
     const k = P._k || 1, lw = Math.max(1, k);
     ctx.save();
     ctx.lineWidth = lw;
     ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-    roundRectPath(ctx, x - lw / 2, y - lw / 2, cv.width + lw, cv.height + lw, P.shotRadius + lw / 2);
+    roundRectPath(ctx, x - lw / 2, y - lw / 2, cw + lw, ch + lw, P.shotRadius + lw / 2);
     ctx.stroke();
     ctx.restore();
   }
 }
 
-export function drawOverlays(P, ctx, w, h){
-  drawShot(P, ctx, w, h);
+export function drawOverlays(P, ctx, w, h, cache){
+  drawShot(P, ctx, w, h, cache);
   if(P.textPlace === 'top') drawText(P, ctx, w, h);
 }

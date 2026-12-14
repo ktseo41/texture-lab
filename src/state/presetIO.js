@@ -1,6 +1,7 @@
 // save / load the full parameter set as a .json file
 
 import { DEFAULTS } from './params.js';
+import { clampParam } from '../ui/controls.js';
 
 export function exportPresetJSON(P){
   const blob = new Blob([JSON.stringify(P, null, 2)], { type: 'application/json' });
@@ -19,7 +20,12 @@ export function importPresetJSON(file){
         const raw = JSON.parse(rd.result);
         const out = { ...DEFAULTS };
         for(const [k, v] of Object.entries(raw)){
-          if(k in DEFAULTS && typeof v === typeof DEFAULTS[k]) out[k] = v;
+          if(k in DEFAULTS && typeof v === typeof DEFAULTS[k]){
+            if(typeof v === 'number'){
+              const c = clampParam(k, v);
+              if(c !== null) out[k] = c;
+            } else out[k] = v;
+          }
         }
         resolve(out);
       }catch(e){ reject(e); }

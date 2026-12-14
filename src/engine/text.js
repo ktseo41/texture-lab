@@ -122,11 +122,25 @@ export function drawText(P, ctx, w, h){
 
 // the block's bounding box in design pixels (for dragging on the stage)
 const mctx = document.createElement('canvas').getContext('2d');
-export function textBox(P){
-  if(!P.textOn || !P.text) return null;
+let layoutCacheKey = '';
+let layoutCacheVal = null;
+export function clearTextCache(){ layoutCacheKey = ''; layoutCacheVal = null; }
+
+function measureLayout(P){
+  const key = [P.width, P.height, P.textFont, P.textSize, P.textWrap,
+    P.textLine, P.textTrack, P.textAlign, P.textX, P.textY, P.text].join('\0');
+  if(key === layoutCacheKey) return layoutCacheVal;
   mctx.save();
   const L = layout(mctx, P, P.width, P.height);
   mctx.restore();
+  layoutCacheKey = key;
+  layoutCacheVal = L;
+  return L;
+}
+
+export function textBox(P){
+  if(!P.textOn || !P.text) return null;
+  const L = measureLayout(P);
   const n = L.lines.length;
   const half = Math.max(L.px, L.lh) * 0.55;
   return { x: L.x0, y: L.y0 - half, w: Math.max(L.blockW, L.px * 0.3), h: (n - 1) * L.lh + half * 2 };
@@ -135,8 +149,5 @@ export function textBox(P){
 // how much the block was shrunk to fit (1 = not at all), for the panel note
 export function textFit(P){
   if(!P.textOn || !P.text) return 1;
-  mctx.save();
-  const L = layout(mctx, P, P.width, P.height);
-  mctx.restore();
-  return L.fit;
+  return measureLayout(P).fit;
 }

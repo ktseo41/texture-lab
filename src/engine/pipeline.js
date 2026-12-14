@@ -19,6 +19,7 @@ import { scaleParams } from './scale.js';
 export function createCache(transient = false){
   return {
     transient,
+    w: 0, h: 0,
     srcCv: document.createElement('canvas'),
     src: { key: '', data: null },
     base: { key: '', cv: null },     // source + halftone composite
@@ -29,11 +30,27 @@ export function createCache(transient = false){
 }
 const preview = createCache();
 
+function clearChannels(C){
+  for(const e of Object.values(C.ch)){
+    if(e && e.cv) e.cv.width = e.cv.height = 0;
+  }
+  C.ch = {};
+  C.turb = { key: '' };
+}
+function clearGlass(C){
+  if(C.glass.cv){ C.glass.cv.width = C.glass.cv.height = 0; C.glass.cv = null; }
+  C.glass.key = '';
+}
+function clearGrain(C){
+  C.grain.n = null;
+  C.grain.key = '';
+}
+
 function getSource(P, C){
   const key = sourceKey(P);
   if(key !== C.src.key){
-    renderSource(P, C.srcCv);
-    C.src.data = C.srcCv.getContext('2d').getImageData(0, 0, P.width, P.height).data;
+    const data = renderSource(P, C.srcCv, P.htOn);
+    C.src.data = P.htOn ? data : null;
     C.src.key = key;
   }
   return C.src;
@@ -55,12 +72,17 @@ function getBase(P, C, w, h){
   if(key === B.key) return B;
 
   const cv = B.cv || document.createElement('canvas');
-  cv.width = w; cv.height = h;
+  const resized = cv.width !== w || cv.height !== h;
+  if(resized){ cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
 
   if(!P.htOn){
+    if(!resized) ctx.clearRect(0, 0, w, h);
     ctx.drawImage(C.srcCv, 0, 0);
   } else {
+    if(!src.data){
+      src.data = C.srcCv.getContext('2d').getImageData(0, 0, w, h).data;
+    }
     ctx.fillStyle = P.paper;
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'multiply';
@@ -74,12 +96,19 @@ function getBase(P, C, w, h){
       {i:3, on:P.kOn, ang:P.kAng, ox:P.kOffX, oy:P.kOffY, ink:P.kInk, sid:401},
     ];
     for(const ch of chans){
-      if(!ch.on) continue;
+      if(!ch.on){
+        if(!C.transient){
+          const old = C.ch[ch.sid];
+          if(old && old.cv){ old.cv.width = old.cv.height = 0; delete C.ch[ch.sid]; }
+        }
+        continue;
+      }
       const layer = getChannelLayer(P, ch, src.key, src.data, w, h, C);
       const mrx = (hash3(ch.sid, 1, P.seed) - 0.5) * 2 * P.misreg;
       const mry = (hash3(ch.sid, 2, P.seed) - 0.5) * 2 * P.misreg;
       ctx.drawImage(layer, ch.ox + mrx - M, ch.oy + mry - M);
     }
+    if(!C.transient && P.turbAmt === 0) C.turb = { key: '' };
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
@@ -87,7 +116,7 @@ function getBase(P, C, w, h){
   Object.assign(B, { key, cv });
   if(C.transient){
     // the source pixels and channel layers are not needed again
-    C.src.data = null; C.srcCv.width = C.srcCv.height = 0; C.ch = {};
+    C.src.data = null; C.srcCv.width = C.srcCv.height = 0; clearChannels(C);
   }
   return B;
 }
@@ -109,8 +138,10 @@ function getGlass(P, base, C, w, h){
     return G;
   }
   const cv = G.cv || document.createElement('canvas');
-  cv.width = w; cv.height = h;
+  const resized = cv.width !== w || cv.height !== h;
+  if(resized){ cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
+  if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(base.cv, 0, 0);
   applyFractalGlass(P, ctx, w, h);
   Object.assign(G, { key, cv });
@@ -134,8 +165,10 @@ function getFx(P, stage, C, w, h){
   const F = C.fx;
   if(key === F.key) return F;
   const cv = F.cv || document.createElement('canvas');
-  cv.width = w; cv.height = h;
+  const resized = cv.width !== w || cv.height !== h;
+  if(resized){ cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
+  if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(stage.cv, 0, 0);
   finishFx(P, ctx, C, w, h);
   Object.assign(F, { key, cv });
@@ -146,14 +179,27 @@ function getFx(P, stage, C, w, h){
 export function render(P0, view){
   const P = scaleParams(P0, 1);
   const w = P.width, h = P.height;
-  view.width = w; view.height = h;
+  if(preview.w !== w || preview.h !== h){
+    clearChannels(preview);
+    preview.src.data = null;
+    clearGlass(preview);
+    clearGrain(preview);
+    preview.w = w; preview.h = h;
+  }
+  if(!P.htOn){ clearChannels(preview); preview.src.data = null; }
+  if(!P.fgOn) clearGlass(preview);
+  if(!(P.grainAmt > 0)) clearGrain(preview);
+
+  const resized = view.width !== w || view.height !== h;
+  if(resized){ view.width = w; view.height = h; }
   const ctx = view.getContext('2d');
 
   const base = getBase(P, preview, w, h);
   const stage = P.fgOn ? getGlass(P, base, preview, w, h) : base;
   const fx = getFx(P, stage, preview, w, h);
+  if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(fx.cv, 0, 0);
-  drawOverlays(P, ctx, w, h);
+  drawOverlays(P, ctx, w, h, preview);
 }
 
 // the same picture at k × the design size, as stages so callers can yield
@@ -170,12 +216,14 @@ function* stagesAt(P0, k, out){
     getGlass(P, base, C, w, h);
   }
   yield 'grain';
-  out.width = w; out.height = h;
+  const resized = out.width !== w || out.height !== h;
+  if(resized){ out.width = w; out.height = h; }
   const ctx = out.getContext('2d');
+  if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(base.cv, 0, 0);
   base.cv.width = base.cv.height = 0;
   finishFx(P, ctx, C, w, h);
-  drawOverlays(P, ctx, w, h);
+  drawOverlays(P, ctx, w, h, C);
   return out;
 }
 

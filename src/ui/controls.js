@@ -2,6 +2,7 @@
 // labels/hints/options come from i18n — label key = param key, hint key = hint.<key>, opt key = opt.<key>.<value>
 
 import { t } from '../i18n.js';
+import { EXPORT_SCALES } from '../state/formats.js';
 
 // dev-only controls: shown on localhost or with ?debug=1 (params still work via URL/JSON)
 const DEBUG = location.hostname === 'localhost'
@@ -137,6 +138,22 @@ export const CHANNELS = [
   {id:'c', name:'C'}, {id:'m', name:'M'}, {id:'y', name:'Y'}, {id:'k', name:'K'},
 ];
 
+const NUM_BOUNDS = {};
+for(const defs of Object.values(UI)){
+  for(const d of defs){
+    if(d.min != null && d.max != null) NUM_BOUNDS[d.k] = { min: d.min, max: d.max };
+  }
+}
+
+export function clampParam(k, v){
+  if(!Number.isFinite(v)) return null;
+  if(k === 'width' || k === 'height') return Math.min(8192, Math.max(1, Math.round(v)));
+  if(k === 'exportScale') return EXPORT_SCALES.includes(v) ? v : 1;
+  const b = NUM_BOUNDS[k];
+  if(b) return Math.min(b.max, Math.max(b.min, v));
+  return v;
+}
+
 const inputs = {};
 const visRules = [];
 const dimRules = []; // {fn, els} — dim + disable inputs when fn(P) is true
@@ -178,7 +195,7 @@ export function updateVisibility(P){
     const dim = r.fn(P);
     for(const el of r.els){
       el.classList.toggle('dim', dim);
-      for(const i of el.querySelectorAll('input, select, .seg button')) i.disabled = dim;
+      for(const i of el.querySelectorAll('input, select, textarea, .seg button, .rst')) i.disabled = dim;
     }
   }
 }

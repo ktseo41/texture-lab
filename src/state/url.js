@@ -2,6 +2,7 @@
 // so any texture setting can be shared as a link.
 
 import { DEFAULTS } from './params.js';
+import { clampParam } from '../ui/controls.js';
 
 function diffFromDefaults(P){
   const d = {};
@@ -37,7 +38,12 @@ export function readURL(){
     let ps = null;
     for(const [k, v] of Object.entries(d)){
       if(k === 'ps' && typeof v === 'string') ps = v;
-      else if(k in DEFAULTS && typeof v === typeof DEFAULTS[k]) out[k] = v;
+      else if(k in DEFAULTS && typeof v === typeof DEFAULTS[k]){
+        if(typeof v === 'number'){
+          const c = clampParam(k, v);
+          if(c !== null) out[k] = c;
+        } else out[k] = v;
+      }
     }
     return { params: out, ps };
   }catch{ return null; }

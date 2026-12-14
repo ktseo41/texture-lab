@@ -82,6 +82,7 @@ export function createVariations({ getP, onAdopt, activeSection, onOpenChange })
 
   async function roll(){
     const g = ++gen;
+    fillSections();
     const P = getP();
     const opts = { section, keepColors: prefs.keepColors, keepSeed: prefs.keepSeed };
     variants = [];

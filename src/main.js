@@ -30,6 +30,7 @@ const statTime = document.getElementById('stat-time');
 /* ---------- render scheduling ---------- */
 let pending = false;
 let exporting = false;
+let lastViewW = 0, lastViewH = 0;
 function requestRender(){
   if(pending) return;
   pending = true;
@@ -48,7 +49,12 @@ function requestRender(){
       }finally{
         pending = false;
         if(!exporting) busy.classList.remove('on');
-        placeOverlay();
+        if(view.width !== lastViewW || view.height !== lastViewH){
+          lastViewW = view.width; lastViewH = view.height;
+          placeOverlay();
+        } else if(hoverTarget){
+          drawHoverBox();
+        }
       }
     }, 0);
   });
@@ -75,6 +81,7 @@ new ResizeObserver(() => { updateZoomInfo(); placeOverlay(); }).observe(view);
 const stageTools = document.getElementById('stageTools');
 new ResizeObserver(() => {
   stageTools.style.right = (window.innerWidth - stage.getBoundingClientRect().right + 14) + 'px';
+  placeOverlay();
 }).observe(stage);
 
 // fx, fy: the spot (0..1 of the canvas) to keep centered when going to actual size
@@ -133,12 +140,16 @@ function svgEl(tag, attrs, text){
   return el;
 }
 
-function drawGuides(){
+let guidesKey = '';
+function drawGuides(cw = view.clientWidth){
+  const key = (!showGuides || !cw) ? 'off' : `${P.width}x${P.height}|${cw}|${getLang()}`;
+  if(key === guidesKey) return;
+  guidesKey = key;
   guidesSvg.replaceChildren();
-  guidesSvg.style.display = showGuides ? '' : 'none';
-  if(!showGuides || !view.clientWidth) return;
+  guidesSvg.style.display = showGuides && cw ? '' : 'none';
+  if(!showGuides || !cw) return;
   const W = P.width, H = P.height;
-  const u = W / view.clientWidth;               // design px per screen px
+  const u = W / cw;                             // design px per screen px
   guidesSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const line = (x1, y1, x2, y2, dash) => {
     // dark under-stroke + yellow stroke: readable on light and dark textures
@@ -176,10 +187,10 @@ function drawGuides(){
   }
 }
 
-function drawHoverBox(){
+function drawHoverBox(cw = view.clientWidth){
   const b = hoverTarget === 'text' ? textBox(P) : hoverTarget === 'shot' ? shotBox(P) : null;
-  if(!b || !view.clientWidth){ hoverBox.style.display = 'none'; return; }
-  const s = view.clientWidth / P.width;
+  if(!b || !cw){ hoverBox.style.display = 'none'; return; }
+  const s = cw / P.width;
   Object.assign(hoverBox.style, {
     display: 'block',
     left: b.x * s + 'px', top: b.y * s + 'px', width: b.w * s + 'px', height: b.h * s + 'px',
@@ -187,17 +198,21 @@ function drawHoverBox(){
 }
 
 // keep the overlay exactly over the canvas content box (scrolls with the stage)
+let overlayBoxKey = '';
 function placeOverlay(){
-  Object.assign(overlay.style, {
-    left: view.offsetLeft + view.clientLeft + 'px',
-    top: view.offsetTop + view.clientTop + 'px',
-    width: view.clientWidth + 'px',
-    height: view.clientHeight + 'px',
-  });
-  drawGuides();
-  drawHoverBox();
+  const l = view.offsetLeft + view.clientLeft;
+  const tp = view.offsetTop + view.clientTop;
+  const cw = view.clientWidth, ch = view.clientHeight;
+  const boxKey = `${l},${tp},${cw},${ch}`;
+  if(boxKey !== overlayBoxKey){
+    overlayBoxKey = boxKey;
+    Object.assign(overlay.style, {
+      left: l + 'px', top: tp + 'px', width: cw + 'px', height: ch + 'px',
+    });
+  }
+  drawGuides(cw);
+  drawHoverBox(cw);
 }
-window.addEventListener('resize', placeOverlay);
 
 function setGuides(on){
   showGuides = on;
@@ -312,6 +327,11 @@ function onParamChange(key){
     if(VARY_SECTIONS.includes(g)) lastSection = g;
   }
   scheduleURLUpdate(P, currentPreset);
+  if(key === 'exportScale'){
+    syncCanvasExtras();
+    if(!restoring) scheduleCommit();
+    return;
+  }
   updateVisibility(P);
   const base = baselineOf();
   updateDirty(P, base);
@@ -373,14 +393,22 @@ function step(fn){
   fn();
   commitNow();
 }
-window.addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+window.addEventListener('pointerdown', e => {
+  if(e.button !== 0) return;
+  const el = e.target;
+  if(el instanceof Element && (el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type === 'color'))) return;
+  pointerHeld = true;
+}, true);
 const release = () => {
+  if(!pointerHeld && !commitOnRelease) return;
   pointerHeld = false;
   // after the input / change events that the release itself fires
   if(commitOnRelease) setTimeout(commitNow, 0);
 };
 window.addEventListener('pointerup', release, true);
 window.addEventListener('pointercancel', release, true);
+window.addEventListener('blur', release);
+window.addEventListener('contextmenu', release, true);
 
 function restore(s){
   if(!s) return;
@@ -445,9 +473,10 @@ for(const f of FORMATS){
   b.type = 'button'; b.className = 'fmt';
   b.innerHTML = `<b>${f.ratio}</b><span></span>`;
   b.addEventListener('click', () => {
+    const sizeChanged = P.width !== f.w || P.height !== f.h;
     P.width = f.w; P.height = f.h; P.exportScale = f.scale;
     syncUI(P, ['width', 'height']);
-    onParamChange();
+    onParamChange(sizeChanged ? undefined : 'exportScale');
   });
   formatsBox.appendChild(b);
   fmtBtns.push({ b, f });
@@ -481,14 +510,25 @@ const fitsCanvas = (w, h) => w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_AREA
 for(const b of scaleBox.children){
   b.addEventListener('click', () => {
     if(b.disabled) return;
-    P.exportScale = +b.dataset.v;
-    onParamChange();
+    const v = +b.dataset.v;
+    if(P.exportScale === v) return;
+    P.exportScale = v;
+    onParamChange('exportScale');
   });
 }
 
 // everything outside the generated controls that follows P
 function syncCanvasExtras(){
   if(!EXPORT_SCALES.includes(P.exportScale)) P.exportScale = 1;
+  const curOut = outputSize(P, P.exportScale);
+  if(!fitsCanvas(curOut.w, curOut.h)){
+    let best = 1;
+    for(const s of EXPORT_SCALES){
+      const o = outputSize(P, s);
+      if(fitsCanvas(o.w, o.h)) best = s;
+    }
+    P.exportScale = best;
+  }
   setSeg(scaleBox, P.exportScale);
   for(const b of scaleBox.children){
     const o = outputSize(P, +b.dataset.v);
@@ -614,7 +654,9 @@ const variations = createVariations({
     if(open) setActual(false);
   },
   onAdopt: V => step(() => {
-    P = { ...V };
+    const keep = {};
+    for(const k of CONTENT_KEYS) keep[k] = P[k];
+    P = { ...V, ...keep };
     syncUI(P);
     onParamChange();
   }),
@@ -623,39 +665,49 @@ varBtn.addEventListener('click', () => variations.isOpen() ? variations.close() 
 
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
-// the finished image at the export scale. ×1 reuses the preview canvas
-// (overlays are drawn into it; guides are DOM, so never part of it)
-async function renderFinal(){
-  const k = P.exportScale || 1;
-  if(k === 1 && !pending) return view;
-  const o = outputSize(P, k);
+const toBlob = cv => new Promise((res, rej) =>
+  cv.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+
+// the finished PNG blob at the export scale. ×1 snapshots the preview canvas
+// synchronously so live edits during toBlob cannot corrupt the output.
+async function renderFinalBlob(snap, k){
   exporting = true;
-  busy.textContent = t('busy.export').replace('{w}', o.w).replace('{h}', o.h);
-  busy.classList.add('on');
+  let cv = null;
+  const isFast = k === 1 && !pending && view.width === snap.width && view.height === snap.height;
+  if(!isFast){
+    const o = outputSize(snap, k);
+    busy.textContent = t('busy.export').replace('{w}', o.w).replace('{h}', o.h);
+    busy.classList.add('on');
+  }
   try{
-    const t0 = performance.now();
-    await nextFrame();
-    const cv = await renderExport(P, k, nextFrame);
-    statTime.textContent = `${Math.round(performance.now() - t0)} ms ×${k}`;
-    return cv;
+    if(isFast){
+      cv = document.createElement('canvas');
+      cv.width = view.width; cv.height = view.height;
+      cv.getContext('2d').drawImage(view, 0, 0);
+    } else {
+      const t0 = performance.now();
+      await nextFrame();
+      cv = await renderExport(snap, k, nextFrame);
+      statTime.textContent = `${Math.round(performance.now() - t0)} ms ×${k}`;
+    }
+    return await toBlob(cv);
   }finally{
+    if(cv && cv !== view){ cv.width = cv.height = 0; }
     exporting = false;
     busy.textContent = t('busy');
     if(!pending) busy.classList.remove('on');
   }
 }
 
-const toBlob = cv => new Promise((res, rej) =>
-  cv.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
-
 document.getElementById('export').addEventListener('click', async () => {
   if(exporting) return;
+  const snap = { ...P };
+  const k = snap.exportScale || 1;
   try{
-    const k = P.exportScale || 1;
-    const b = await toBlob(await renderFinal());
+    const b = await renderFinalBlob(snap, k);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
-    a.download = k === 1 ? `texture-${P.seed}.png` : `texture-${P.seed}@${k}x.png`;
+    a.download = k === 1 ? `texture-${snap.seed}.png` : `texture-${snap.seed}@${k}x.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }catch(err){
@@ -670,8 +722,10 @@ document.getElementById('copyImg').addEventListener('click', async () => {
     toast(t('toast.copyUnsupported'));
     return;
   }
+  const snap = { ...P };
+  const k = snap.exportScale || 1;
   // the item takes a promise so the write starts inside the click (Safari needs that)
-  const blob = renderFinal().then(toBlob);
+  const blob = renderFinalBlob(snap, k);
   try{
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     toast(t('toast.copied'));
@@ -709,20 +763,33 @@ document.getElementById('jsonFile').addEventListener('change', async e => {
 
 const uploadInput = document.getElementById('upload');
 const clearUploadBtn = document.getElementById('clearUpload');
+let uploadURL = null;
+let uploadGen = 0;
 uploadInput.addEventListener('change', e => {
   const f = e.target.files[0];
   if(!f) return;
+  const gen = ++uploadGen;
+  const url = URL.createObjectURL(f);
   const img = new Image();
   img.onload = () => {
+    if(gen !== uploadGen){ URL.revokeObjectURL(url); return; }
+    if(uploadURL) URL.revokeObjectURL(uploadURL);
+    uploadURL = url;
     setUploadedImage(img);
     P.srcMode = 'image';
     clearUploadBtn.hidden = false;
     syncUI(P); updateVisibility(P); onParamChange();
   };
-  img.src = URL.createObjectURL(f);
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    if(gen === uploadGen) toast(t('toast.shotFail'));
+  };
+  img.src = url;
 });
 clearUploadBtn.addEventListener('click', () => {
+  uploadGen++;
   clearUploadedImage();
+  if(uploadURL){ URL.revokeObjectURL(uploadURL); uploadURL = null; }
   uploadInput.value = '';
   clearUploadBtn.hidden = true;
   if(P.srcMode === 'image') P.srcMode = 'blobs';
@@ -734,14 +801,17 @@ clearUploadBtn.addEventListener('click', () => {
 const shotInput = document.getElementById('shotFile');
 const clearShotBtn = document.getElementById('clearShot');
 let shotURL = null;
+let shotGen = 0;
 
 function loadShot(file, fromInput = false){
   if(!file || !file.type.startsWith('image/')) return false;
   // a pasted / dropped image replaces whatever the file field last showed
   if(!fromInput) shotInput.value = '';
+  const gen = ++shotGen;
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
+    if(gen !== shotGen){ URL.revokeObjectURL(url); return; }
     if(shotURL) URL.revokeObjectURL(shotURL);
     shotURL = url;
     setShotImage(img);
@@ -752,11 +822,15 @@ function loadShot(file, fromInput = false){
     onParamChange();
     toast(t('toast.shotLoaded'));
   };
-  img.onerror = () => { URL.revokeObjectURL(url); toast(t('toast.shotFail')); };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    if(gen === shotGen) toast(t('toast.shotFail'));
+  };
   img.src = url;
   return true;
 }
 function dropShot(){
+  shotGen++;
   clearShotImage();
   if(shotURL){ URL.revokeObjectURL(shotURL); shotURL = null; }
   shotInput.value = '';

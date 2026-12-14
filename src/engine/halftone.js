@@ -55,8 +55,11 @@ export function getChannelLayer(P, ch, srcKey, src, w, h, cache){
   let e = cache.ch[slot];
   if(!e || e.key !== key){
     const cv = (e && e.cv) || document.createElement('canvas');
-    cv.width = w + M*2; cv.height = h + M*2;
+    const cw = w + M*2, chh = h + M*2;
+    const resized = cv.width !== cw || cv.height !== chh;
+    if(resized){ cv.width = cw; cv.height = chh; }
     const c2 = cv.getContext('2d');
+    if(!resized) c2.clearRect(0, 0, cw, chh);
     c2.save();
     c2.translate(M, M);
     drawScreen(P, c2, src, w, h, ch, cache);
