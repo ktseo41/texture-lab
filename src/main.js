@@ -159,10 +159,16 @@ function drawGuides(cw = view.clientWidth){
     guidesSvg.append(svgEl('line', { x1, y1, x2, y2, class: dash ? 'g-line dash' : 'g-line' }));
   };
   const rect = (x, y, w, h, cls) => guidesSvg.append(svgEl('rect', { x, y, width: w, height: h, class: cls }));
-  const label = (x, y, txt, anchor = 'start') => guidesSvg.append(svgEl('text', {
-    x, y, 'font-size': 11 * u, 'text-anchor': anchor, class: 'g-label',
-    'stroke-width': 3 * u,
-  }, txt));
+  // labels shrink (down to 8 screen px) so they stay inside the canvas on a phone
+  const label = (x, y, txt, maxW = W - 2 * x) => {
+    const el = svgEl('text', {
+      x, y, 'font-size': 11 * u, 'text-anchor': 'start', class: 'g-label',
+      'stroke-width': 3 * u,
+    }, txt);
+    guidesSvg.append(el);
+    const len = el.getComputedTextLength();
+    if(len > maxW) el.setAttribute('font-size', Math.max(8 * u, 11 * u * maxW / len));
+  };
   // thirds and center lines for every format
   for(const f of [1 / 3, 2 / 3]){ line(W * f, 0, W * f, H, true); line(0, H * f, W, H * f, true); }
   line(W / 2, 0, W / 2, H); line(0, H / 2, W, H / 2);
