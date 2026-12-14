@@ -11,7 +11,7 @@ export const DEFAULTS = {
   blobColors: 3,
   blobCount: 6, blobScale: 55, blobIrregular: 0.5, blobSoft: 30,
   gradAngle: 45,
-  streakCount: 2, streakCurve: 0.6, streakWidth: 25, streakRainbow: 0.5,
+  streakCount: 2, streakCurve: 0.6, streakWidth: 25, streakRainbow: 0.5, streakHue: 0,
   glowX: 50, glowY: 50, glowSize: 70, glowRound: 0.5, glowSoft: 0.4, glowWarp: 0.15,
   srcContrast: 0, srcBright: 0, posterize: 0,
   // text (drawn into the source, so it screens into dots like everything else)
@@ -94,7 +94,7 @@ export const PRESETS = {
   lightStreaks: {
     seed: 9,
     srcMode:"streaks", srcBg:"#07080d", srcC1:"#eef2ff", srcC2:"#4d72f0", srcC3:"#ff8a4a",
-    gradAngle:70, streakCount:2, streakCurve:1, streakWidth:30, streakRainbow:0.5,
+    gradAngle:70, streakCount:2, streakCurve:1, streakWidth:30, streakRainbow:0.5, streakHue:0.7,
     htOn:false,
     grainAmt:0.3, grainChroma:0.14, grainMid:0.5,
   },

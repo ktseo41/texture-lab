@@ -24,7 +24,7 @@ export function sourceKey(P){
   return [P.width, P.height, P.seed, P.srcMode, P.srcBg, P.srcC1, P.srcC2, P.srcC3,
     P.srcC4, P.srcC5, P.blobColors,
     P.blobCount, P.blobScale, P.blobIrregular, P.blobSoft, P.gradAngle,
-    P.streakCount, P.streakCurve, P.streakWidth, P.streakRainbow,
+    P.streakCount, P.streakCurve, P.streakWidth, P.streakRainbow, P.streakHue,
     P.glowX, P.glowY, P.glowSize, P.glowRound, P.glowSoft, P.glowWarp,
     P.srcContrast, P.srcBright, P.posterize,
     P.textOn, P.text, P.textSize, P.textX, P.textY, P.textColor, P.textAlpha,
@@ -149,6 +149,19 @@ export function renderSource(P, srcCanvas){
   }
 }
 
+// rotate a 0..1 rgb color around the hue wheel (deg), keeping lightness and saturation
+function hueRot(c, deg){
+  const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if(mx === mn) return c.slice();
+  const dd = mx - mn, s = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn);
+  let hh = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4;
+  hh = ((hh / 6 + deg / 360) % 1 + 1) % 1;
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = (t) => { t = (t % 1 + 1) % 1;
+    return t < 1/6 ? p + (q - p) * 6 * t : t < 1/2 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+  return [f(hh + 1/3), f(hh), f(hh - 1/3)];
+}
+
 /* ---- light streaks: a backlit surface — crisp bright rim, wide glow falling off into
    the lit side, near-black on the other; R and B are offset at the rim like a lens fringe ---- */
 function renderStreaks(P, ctx, w, h){
@@ -160,6 +173,12 @@ function renderStreaks(P, ctx, w, h){
   const bg = hex2rgb(P.srcBg).map(v => v/255);
   const rim = hex2rgb(P.srcC1).map(v => v/255);
   const body = hex2rgb(P.srcC2).map(v => v/255);
+  // color drift inside the lit surface: toward violet in some places, toward sky blue in others,
+  // and a pale lavender band between the body and the white rim
+  const hv = P.streakHue;
+  const bodyV = hueRot(body, 28), bodyC = hueRot(body, -26);
+  const lav = bodyV.map((v, i) => v + (rim[i] - v) * 0.55);
+  const bp = [0, 0, 0];
   const warm = hex2rgb(P.srcC3).map(v => v/255);
   const L = Math.min(w, h);
   const a = P.gradAngle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
@@ -216,13 +235,20 @@ function renderStreaks(P, ctx, w, h){
         I[2] += env * lit(t - f2*0.6, s.W);     // blue stays inside
       }
       const q = (y*lw + x)*4;
+      if(hv > 0){
+        const tn = vnoise(X * 1.4, Y * 1.4, P.seed + 31) * 1.6 * hv;
+        const tgt = tn > 0 ? bodyV : bodyC, k = Math.min(1, Math.abs(tn));
+        for(let ch=0; ch<3; ch++) bp[ch] = body[ch] + (tgt[ch] - body[ch]) * k;
+      } else { bp[0] = body[0]; bp[1] = body[1]; bp[2] = body[2]; }
       // a warm flare where two lobes meet (color 3)
       // only the rims count (overlapping bodies stay blue)
       const wm = n > 1 ? sm((Math.sqrt(p1 * p2) - 0.4) / 0.9) * (0.4 + P.streakRainbow * 0.6) : 0;
       for(let ch=0; ch<3; ch++){
         const Ic = I[ch];
         const m = sm((Ic - 0.45) / 1.1);        // body color -> rim color as light builds
-        let col = body[ch] + (rim[ch] - body[ch]) * m;
+        // body -> lavender -> rim, so the glow passes through a soft violet before going white
+        const mid = hv > 0 ? bp[ch] + (lav[ch] - bp[ch]) * hv : bp[ch];
+        let col = m < 0.5 ? bp[ch] + (mid - bp[ch]) * (m * 2) : mid + (rim[ch] - mid) * ((m - 0.5) * 2);
         col += (warm[ch] - col) * wm;
         const al = 1 - Math.exp(-1.7 * Ic);
         d[q+ch] = 255 * (bg[ch] + (col - bg[ch]) * al);

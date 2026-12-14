@@ -26,6 +26,7 @@ export const UI = {
     {k:'streakCount', t:'range', min:1, max:5, step:1, show:p=>p.srcMode==='streaks'},
     {k:'streakCurve', t:'range', min:0, max:1, step:0.01, show:p=>p.srcMode==='streaks'},
     {k:'streakWidth', t:'range', min:3, max:60, step:0.5, show:p=>p.srcMode==='streaks'},
+    {k:'streakHue', t:'range', min:0, max:1, step:0.01, hint:true, show:p=>p.srcMode==='streaks'},
     {k:'streakRainbow', t:'range', min:0, max:1, step:0.01, hint:true, show:p=>p.srcMode==='streaks'},
     {k:'glowX', t:'range', min:0, max:100, step:0.5, show:p=>p.srcMode==='glow'},
     {k:'glowY', t:'range', min:0, max:100, step:0.5, show:p=>p.srcMode==='glow'},
