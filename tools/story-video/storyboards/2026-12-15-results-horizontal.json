@@ -1,0 +1,865 @@
+{
+ "size": [
+  1920,
+  1080
+ ],
+ "end": 29.333,
+ "beats": "../assets/lets-stay-together-beats.json",
+ "ss": 1.25,
+ "art": {
+  "paper": {
+   "preset": "newsprint",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "srcBg": "#e6ddca",
+    "srcC1": "#d6cab2",
+    "srcC2": "#ece4d3",
+    "srcC3": "#ddd2bd",
+    "blobSoft": 80,
+    "paper": "#efe6d4",
+    "kInk": "#5a4a3c",
+    "dust": 0.25,
+    "grainAmt": 0.1
+   }
+  },
+  "lp": {
+   "palette": "chestnut",
+   "riso": "soul",
+   "w": 1080,
+   "h": 1080,
+   "k": 1,
+   "over": {
+    "seed": 14,
+    "htOn": true,
+    "printMode": "riso",
+    "blobCount": 5,
+    "blobScale": 75,
+    "blobSoft": 60,
+    "misreg": 3,
+    "lpOn": true,
+    "textOn": true,
+    "textPlace": "source",
+    "textLayout": "album",
+    "textFont": "soft70",
+    "textTop": "Warmth Records  No. 14",
+    "textTopR": "Stereo",
+    "text": "Hold Me\nClose",
+    "textSub": "Calvin Reed & the Brass Four",
+    "textFoot": "Side A & B  33⅓ rpm",
+    "textFootR": "1971 Pressing"
+   }
+  },
+  "lp_snap": {
+   "like": "lp",
+   "over": {
+    "misreg": 10
+   }
+  },
+  "gig": {
+   "preset": "soulRevue",
+   "palette": "sunset",
+   "riso": "sunset",
+   "w": 1240,
+   "h": 1754,
+   "k": 1,
+   "over": {
+    "textTop": "Vinyl Night  Vol. 4",
+    "textTopR": "Seoul",
+    "text": "Slow\nGroove",
+    "textSub": "금요일 밤, 바늘을 올리는 시간",
+    "textFoot": "12.19 Fri",
+    "textFootR": "20:00–24:00",
+    "textBody": "음반가게 다락방 2층\n서울 마포구 연남동\n입장 20,000원, 음료 1잔\n선곡 한결 · 서윤",
+    "misreg": 4
+   }
+  },
+  "gig_snap": {
+   "like": "gig",
+   "over": {
+    "misreg": 18
+   }
+  },
+  "essay": {
+   "palette": "avocado",
+   "w": 1080,
+   "h": 1350,
+   "k": 1.1,
+   "over": {
+    "seed": 9,
+    "htOn": false,
+    "blobCount": 5,
+    "blobScale": 70,
+    "blobSoft": 50,
+    "fgOn": true,
+    "fgPattern": "vertical",
+    "fgWidth": 34,
+    "fgRefract": 70,
+    "fgFrost": 10,
+    "fgDispersion": 0.25,
+    "fgShade": 0.35,
+    "fgFade": 1,
+    "grainAmt": 0.14,
+    "lpOn": true,
+    "textOn": true,
+    "textPlace": "top",
+    "textLayout": "cover",
+    "textFont": "garamond",
+    "textTop": "작은서재 총서 09",
+    "textTopR": "에세이",
+    "text": "오후의 창가",
+    "textSub": "이서진 산문집",
+    "textBody": "오래된 골목과 식은 커피 사이에서\n천천히 적어 둔 계절의 기록",
+    "textFoot": "작은서재",
+    "textFootR": "16,500원"
+   }
+  },
+  "menu": {
+   "preset": "newsprint",
+   "palette": "chestnut",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 8,
+    "srcBg": "#4a3020",
+    "srcC1": "#6b4429",
+    "srcC2": "#3a2418",
+    "srcC3": "#7a5233",
+    "blobSoft": 90,
+    "srcContrast": 0,
+    "kInk": "#1a100a",
+    "paper": "#6e4a30",
+    "lpOn": true,
+    "textOn": true,
+    "textPlace": "top",
+    "textLayout": "cover",
+    "textFont": "garamond",
+    "textTop": "음악다방 연희",
+    "textTopR": "저녁 차림",
+    "text": "오늘의 잔",
+    "textSub": "Evening Pour & Small Plates",
+    "textBody": "드립 커피, 예가체프 · 7,000\n따뜻한 호지차 라떼 · 6,500\n하우스 레드 와인 한 잔 · 11,000\n무화과와 버터 토스트 · 9,000",
+    "textFoot": "18:00–23:30",
+    "textFootR": "매주 월요일 휴무",
+    "dust": 0.15,
+    "textScale": 1.5,
+    "textColor": "#f0e3c8",
+    "textAccent": "#e8b06a"
+   }
+  },
+  "zine": {
+   "preset": "risoZine",
+   "palette": "riso",
+   "riso": "fluoro",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "textColor": "#0078bf",
+    "textAccent": "#ff48b0"
+   }
+  },
+  "coffee": {
+   "preset": "cleanCmyk",
+   "w": 1080,
+   "h": 1080,
+   "k": 1,
+   "over": {
+    "seed": 4,
+    "srcBg": "#efe6d2",
+    "srcC1": "#e9a06a",
+    "srcC2": "#efe6d2",
+    "srcC3": "#f3dfb5",
+    "blobCount": 4,
+    "blobScale": 80,
+    "blobSoft": 70,
+    "srcContrast": 0,
+    "cell": 10,
+    "shape": "diamond",
+    "paper": "#ece3cf",
+    "kInk": "#1f2e2c",
+    "textOn": true,
+    "textPlace": "top",
+    "textLayout": "cover",
+    "textFont": "soft70",
+    "textInkAuto": false,
+    "textColor": "#1f2e2c",
+    "textAccentOn": true,
+    "textAccent": "#6b2a10",
+    "textTop": "Roastery Mori",
+    "textTopR": "No. 04",
+    "text": "아침 배전",
+    "textSub": "Washed · Peach & Cocoa",
+    "textFoot": "200g Whole Bean",
+    "textFootR": "Seoul",
+    "blobColors": 3,
+    "inkOpacity": 0.9
+   }
+  },
+  "ticket": {
+   "preset": "printGrunge",
+   "w": 1200,
+   "h": 630,
+   "k": 1,
+   "over": {
+    "seed": 12,
+    "srcBg": "#e9e2d2",
+    "srcC1": "#b9b1a1",
+    "srcC2": "#f1ece2",
+    "srcC3": "#d6cfbf",
+    "blobCount": 5,
+    "blobScale": 70,
+    "blobSoft": 60,
+    "paper": "#efe6d4",
+    "kInk": "#2a2420",
+    "fleck": 0.3,
+    "dust": 0.2,
+    "textOn": true,
+    "textPlace": "source",
+    "textLayout": "album",
+    "textFont": "editorial",
+    "textInkAuto": false,
+    "textColor": "#1a1512",
+    "textTop": "Late Screening",
+    "textTopR": "No. 071",
+    "text": "Admit One",
+    "textSub": "16mm Film & Vinyl Session",
+    "textFoot": "12.27 Sat 21:00",
+    "textFootR": "자유석"
+   }
+  },
+  "slide": {
+   "preset": "lightStreaks",
+   "palette": "bluenote",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "grainAmt": 0.24,
+    "textOn": true,
+    "textPlace": "top",
+    "textLayout": "album",
+    "textFont": "editorial",
+    "textTop": "Design Notes  2026",
+    "textTopR": "02",
+    "text": "Part Two:\nWarm Signal",
+    "textSub": "Craft, paper, and quiet light",
+    "textFoot": "Studio Talk",
+    "textFootR": "Seoul",
+    "seed": 9,
+    "gradAngle": 70
+   }
+  },
+  "quote": {
+   "preset": "quietLine",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "textScale": 1.3
+   }
+  },
+  "single": {
+   "preset": "lateSet",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "textFoot": "Side A & B   45 rpm"
+   }
+  },
+  "gallery": {
+   "palette": "bone",
+   "riso": "forest",
+   "w": 1240,
+   "h": 1754,
+   "k": 1,
+   "over": {
+    "seed": 33,
+    "htOn": true,
+    "printMode": "riso",
+    "paper": "#f2ebd9",
+    "misreg": 5,
+    "blobCount": 6,
+    "blobScale": 70,
+    "blobSoft": 55,
+    "textOn": true,
+    "textPlace": "source",
+    "textLayout": "poster",
+    "textFont": "hahmlet",
+    "textTop": "서촌 판화전",
+    "textTopR": "2026",
+    "text": "종이와\n잉크",
+    "textSub": "세 가지 색이 겹쳐 만드는 겨울의 표면",
+    "textFoot": "12.12–01.18",
+    "textFootR": "화–일 11:00–19:00",
+    "textBody": "갤러리 온실 1층\n서울 종로구 통인동\n무료 관람\n참여 작가 6인"
+   }
+  },
+  "gallery_snap": {
+   "like": "gallery",
+   "over": {
+    "misreg": 20
+   }
+  },
+  "wall": {
+   "palette": "sunset",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 21,
+    "htOn": false,
+    "blobCount": 6,
+    "blobScale": 70,
+    "blobSoft": 45,
+    "fgOn": true,
+    "fgPattern": "vertical",
+    "fgRefract": 120,
+    "fgDispersion": 0.35,
+    "fgFrost": 18,
+    "fgWidth": 40,
+    "fgFade": 1,
+    "grainAmt": 0.1
+   }
+  },
+  "radio": {
+   "palette": "tealtan",
+   "riso": "tealOrange",
+   "w": 1080,
+   "h": 1080,
+   "k": 1,
+   "over": {
+    "seed": 18,
+    "htOn": true,
+    "printMode": "riso",
+    "blobCount": 5,
+    "blobScale": 75,
+    "blobSoft": 60,
+    "misreg": 4,
+    "textOn": true,
+    "textPlace": "source",
+    "textLayout": "album",
+    "textFont": "soft70",
+    "textTop": "Sunday Radio",
+    "textTopR": "Ep. 18",
+    "text": "오후의\n레코드",
+    "textSub": "한 시간짜리 주말의 음악 편지",
+    "textFoot": "62 min Mix",
+    "textFootR": "진행 민재"
+   }
+  },
+  "letter": {
+   "preset": "lightStreaks",
+   "palette": "oxblood",
+   "w": 1200,
+   "h": 630,
+   "k": 1,
+   "over": {
+    "grainAmt": 0.22,
+    "textOn": true,
+    "textPlace": "top",
+    "textLayout": "album",
+    "textFont": "editorial",
+    "textTop": "Weekly Letter",
+    "textTopR": "No. 42",
+    "text": "오래 남는\n표면들",
+    "textSub": "종이, 빛, 그리고 천천히 보는 디자인",
+    "textFoot": "Sunday Issue",
+    "textFootR": "읽는 시간 5분",
+    "seed": 6,
+    "gradAngle": 70,
+    "streakCount": 1
+   }
+  },
+  "end": {
+   "preset": "quietLine",
+   "palette": "chestnut",
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "srcBg": "#e8dfcc",
+    "srcC1": "#d8ccb2",
+    "srcC2": "#f2ebdc",
+    "srcC3": "#dccfb4",
+    "kInk": "#6a5847",
+    "paper": "#f1e9d8",
+    "dust": 0.18,
+    "grainAmt": 0.08,
+    "textLayout": "cover",
+    "textFont": "soft70",
+    "textColor": "#2a1a12",
+    "textAccent": "#a8452a",
+    "textTop": "",
+    "textTopR": "",
+    "text": "TEXTURE LAB",
+    "textSub": "인쇄, 유리, 빛의 질감을 만드는 웹 도구",
+    "textBody": "ktseo41.github.io/texture-lab",
+    "textFoot": "",
+    "textFootR": "",
+    "textScale": 1.45
+   }
+  },
+  "s_oxblood": {
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 3,
+    "htOn": false,
+    "srcBg": "#1b1412",
+    "srcC1": "#2b1b17",
+    "srcC2": "#231815",
+    "srcC3": "#32201a",
+    "blobColors": 3,
+    "blobCount": 6,
+    "blobScale": 90,
+    "blobSoft": 90,
+    "grainAmt": 0.22,
+    "grainChroma": 0.08
+   }
+  },
+  "s_bone": {
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 5,
+    "htOn": false,
+    "srcBg": "#e4ddd0",
+    "srcC1": "#d9d1c2",
+    "srcC2": "#ebe6dc",
+    "srcC3": "#d4cbbb",
+    "blobColors": 3,
+    "blobCount": 6,
+    "blobScale": 90,
+    "blobSoft": 90,
+    "grainAmt": 0.14,
+    "grainChroma": 0.04,
+    "dust": 0.2
+   }
+  },
+  "s_kraft": {
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 6,
+    "htOn": false,
+    "srcBg": "#a9825a",
+    "srcC1": "#9a744f",
+    "srcC2": "#b48d64",
+    "srcC3": "#8f6a47",
+    "blobColors": 3,
+    "blobCount": 6,
+    "blobScale": 90,
+    "blobSoft": 90,
+    "grainAmt": 0.2,
+    "grainChroma": 0.06,
+    "dust": 0.15
+   }
+  },
+  "s_bluenote": {
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 7,
+    "htOn": false,
+    "srcBg": "#151a22",
+    "srcC1": "#1c2330",
+    "srcC2": "#12161d",
+    "srcC3": "#222a38",
+    "blobColors": 3,
+    "blobCount": 6,
+    "blobScale": 90,
+    "blobSoft": 90,
+    "grainAmt": 0.22,
+    "grainChroma": 0.08
+   }
+  },
+  "invite": {
+   "preset": "quietLine",
+   "w": 1000,
+   "h": 1400,
+   "k": 1.5,
+   "over": {
+    "seed": 6,
+    "srcBg": "#f3eee5",
+    "srcC1": "#e9e2d6",
+    "srcC2": "#f7f3ec",
+    "srcC3": "#ece6db",
+    "kInk": "#7a6a58",
+    "paper": "#f5f0e6",
+    "dust": 0.12,
+    "grainAmt": 0.07,
+    "lpDepth": 1.0,
+    "lpSqueeze": 0.6,
+    "lpUneven": 0.35,
+    "textLayout": "cover",
+    "textFont": "garamond",
+    "textColor": "#2b3046",
+    "textAccent": "#8a3a2a",
+    "textScale": 1.0,
+    "textTop": "Wedding Invitation",
+    "textTopR": "",
+    "text": "서윤 & 한결",
+    "textSub": "오래 함께하기로 했습니다",
+    "textBody": "2027년 4월 17일 토요일 오후 한 시\n연희동 작은 정원",
+    "textFoot": "",
+    "textFootR": "",
+    "htOn": false
+   }
+  },
+  "s_linen": {
+   "w": 1920,
+   "h": 1080,
+   "k": 1.25,
+   "over": {
+    "seed": 8,
+    "htOn": false,
+    "srcBg": "#cfc6b6",
+    "srcC1": "#c4baa8",
+    "srcC2": "#d8d0c1",
+    "srcC3": "#bdb3a1",
+    "blobColors": 3,
+    "blobCount": 6,
+    "blobScale": 90,
+    "blobSoft": 90,
+    "fgOn": true,
+    "fgPattern": "grid",
+    "fgWidth": 6,
+    "fgRefract": 3,
+    "fgShade": 0.25,
+    "fgDispersion": 0,
+    "fgFrost": 1,
+    "fgFade": 1,
+    "grainAmt": 0.16,
+    "grainChroma": 0.04
+   }
+  }
+ },
+ "shots": [
+  {
+   "name": "0 빈 종이",
+   "t": 0,
+   "kind": "full",
+   "art": "paper"
+  },
+  {
+   "name": "1 LP 재킷 (리소 3도, 활판)",
+   "t": "b0",
+   "kind": "print",
+   "surface": "s_oxblood",
+   "items": [
+    {
+     "art": "lp",
+     "x": 0.5,
+     "y": 0.5,
+     "h": 0.8,
+     "rot": -0.6
+    }
+   ],
+   "push": [
+    1,
+    1.025
+   ],
+   "snaps": [
+    {
+     "t": "b2",
+     "from": "lp",
+     "to": "lp_snap",
+     "frames": 2
+    }
+   ]
+  },
+  {
+   "name": "2 공연 포스터 (리소 3도)",
+   "t": "b4",
+   "kind": "print",
+   "surface": "s_bone",
+   "items": [
+    {
+     "art": "gig",
+     "x": 0.5,
+     "y": 0.5,
+     "h": 0.88,
+     "rot": 0.4
+    }
+   ],
+   "snaps": [
+    {
+     "t": "b6",
+     "from": "gig",
+     "to": "gig_snap",
+     "frames": 2
+    }
+   ]
+  },
+  {
+   "name": "3 음악다방 차림표 (신문 망점, 활판)",
+   "t": "b8",
+   "kind": "full",
+   "art": "menu"
+  },
+  {
+   "name": "4 산문집 표지 (골유리)",
+   "t": "b12",
+   "kind": "print",
+   "surface": "s_kraft",
+   "items": [
+    {
+     "art": "essay",
+     "x": 0.5,
+     "y": 0.5,
+     "h": 0.84,
+     "rot": 0.5
+    }
+   ],
+   "push": [
+    1,
+    1.03
+   ]
+  },
+  {
+   "name": "5a 진 표지 (리소 2도)",
+   "t": "b14.5",
+   "kind": "full",
+   "art": "zine"
+  },
+  {
+   "name": "5b 커피 라벨 (CMYK 망점)",
+   "t": "b14.75",
+   "kind": "print",
+   "surface": "s_kraft",
+   "items": [
+    {
+     "art": "coffee",
+     "x": 0.5,
+     "y": 0.5,
+     "h": 0.8,
+     "rot": -0.8
+    }
+   ]
+  },
+  {
+   "name": "5c 입장권 (흑백 거친 인쇄)",
+   "t": "b15",
+   "kind": "print",
+   "surface": "s_oxblood",
+   "items": [
+    {
+     "art": "ticket",
+     "x": 0.5,
+     "y": 0.5,
+     "w": 0.62,
+     "rot": 0.7
+    }
+   ]
+  },
+  {
+   "name": "5d 발표 슬라이드 (빛 곡선, 화면 가득)",
+   "t": "b15.25",
+   "kind": "full",
+   "art": "slide"
+  },
+  {
+   "name": "5e 빈 종이",
+   "t": "b15.5",
+   "kind": "full",
+   "art": "paper"
+  },
+  {
+   "name": "6 시 카드 (활판)",
+   "t": "b16",
+   "kind": "full",
+   "art": "quote",
+   "push": [
+    1,
+    1.015
+   ]
+  },
+  {
+   "name": "7 싱글 커버 (색 번짐)",
+   "t": "b21",
+   "kind": "full",
+   "art": "single",
+   "push": [
+    1,
+    1.03
+   ]
+  },
+  {
+   "name": "8 판화전 포스터 (리소 3도)",
+   "t": "b24",
+   "kind": "print",
+   "surface": "s_bone",
+   "items": [
+    {
+     "art": "gallery",
+     "x": 0.5,
+     "y": 0.5,
+     "h": 0.88,
+     "rot": -0.5
+    }
+   ],
+   "snaps": [
+    {
+     "t": "b26",
+     "from": "gallery",
+     "to": "gallery_snap",
+     "frames": 2
+    }
+   ]
+  },
+  {
+   "name": "9 폰 배경 (골유리)",
+   "t": "b28",
+   "kind": "full",
+   "art": "wall",
+   "push": [
+    1,
+    1.03
+   ]
+  },
+  {
+   "name": "10 라디오 커버 + 뉴스레터 머리",
+   "t": "b32",
+   "kind": "print",
+   "surface": "s_bluenote",
+   "items": [
+    {
+     "art": "radio",
+     "x": 0.3,
+     "y": 0.5,
+     "h": 0.64,
+     "rot": 0.6
+    },
+    {
+     "art": "letter",
+     "x": 0.705,
+     "y": 0.5,
+     "w": 0.44,
+     "rot": -0.7
+    }
+   ],
+   "push": [
+    1,
+    1.02
+   ]
+  },
+  {
+   "name": "11 여섯 장 모음",
+   "t": "b36",
+   "kind": "print",
+   "surface": "s_bone",
+   "light": 0.1,
+   "items": [
+    {
+     "art": "lp",
+     "t": "b36",
+     "x": 0.16,
+     "y": 0.27,
+     "h": 0.38,
+     "rot": -1.0
+    },
+    {
+     "art": "gig",
+     "t": "b36",
+     "x": 0.5,
+     "y": 0.28,
+     "h": 0.42,
+     "rot": 0.8
+    },
+    {
+     "art": "essay",
+     "t": "b37",
+     "x": 0.84,
+     "y": 0.28,
+     "h": 0.4,
+     "rot": 0.6
+    },
+    {
+     "art": "coffee",
+     "t": "b37",
+     "x": 0.16,
+     "y": 0.74,
+     "h": 0.38,
+     "rot": -0.7
+    },
+    {
+     "art": "quote",
+     "t": "b38",
+     "x": 0.5,
+     "y": 0.73,
+     "h": 0.42,
+     "rot": -0.5
+    },
+    {
+     "art": "gallery",
+     "t": "b38",
+     "x": 0.84,
+     "y": 0.73,
+     "h": 0.42,
+     "rot": 1.0
+    }
+   ],
+   "shadow": {
+    "farBlur": 0.012,
+    "farDy": 0.007,
+    "far": 0.3
+   }
+  },
+  {
+   "name": "12 청첩장 (활판, 가까이)",
+   "t": "b40",
+   "kind": "print",
+   "surface": "s_linen",
+   "items": [
+    {
+     "art": "invite",
+     "x": 0.5,
+     "y": 0.66,
+     "h": 1.22,
+     "rot": 0.6
+    }
+   ],
+   "push": [
+    1,
+    1.03
+   ],
+   "focus": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "name": "13 끝 카드",
+   "t": "b43",
+   "kind": "full",
+   "art": "end",
+   "fade": [
+    28.95,
+    29.333
+   ]
+  }
+ ],
+ "stills": [
+  "lp",
+  "gig",
+  "essay",
+  "menu",
+  "zine",
+  "coffee",
+  "quote",
+  "single",
+  "gallery",
+  "radio",
+  "invite",
+  "slide"
+ ],
+ "crf": 18
+}

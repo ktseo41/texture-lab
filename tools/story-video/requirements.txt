@@ -1,5 +1,6 @@
-# 녹화 도구(rec2.py, tl.py, still.py, explore.py, sheet.py, mux.py)
+# 녹화 도구(rec2.py, tl.py, still.py, explore.py, sheet.py, mux.py, results.py)
 # 설치: pip install -r requirements.txt && python3 -m playwright install chromium
 # 그 밖에 ffmpeg, ffprobe 가 필요하다 (macOS: brew install ffmpeg)
 playwright>=1.40
 Pillow>=10
+numpy>=1.24
