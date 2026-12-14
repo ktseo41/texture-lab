@@ -3,6 +3,11 @@
 // top of all effects (crisp). Every length here is relative to the canvas
 // (size: its shorter side), so the block scales with export size without help
 // from scaleParams.
+// textLayout other than 'simple' hands the drawing to a template (lockup.js);
+// the simple block below is the original behaviour, kept byte-identical.
+
+import { isLockup, drawLockup } from './lockup.js';
+import { isSetup, typeset, roleFont } from './typesets.js';
 
 // curated fonts; heavy is the original masthead face and stays byte-identical
 export const TEXT_FONTS = {
@@ -12,7 +17,12 @@ export const TEXT_FONTS = {
   mono:    (px) => `600 ${px}px "IBM Plex Mono", "Pretendard Variable", Pretendard, monospace`,
 };
 
+// the simple block in one of the type setups uses the setup's title face
 export function textFontSpec(P, px){
+  if(isSetup(P.textFont)){
+    const r = typeset(P.textFont).title;
+    return roleFont({ ...r, style: 'normal' }, px);
+  }
   return (TEXT_FONTS[P.textFont] || TEXT_FONTS.heavy)(px);
 }
 
@@ -99,8 +109,11 @@ function layout(ctx, P, w, h){
   return { ...L, xs, lh, x0, y0, fit: base > 0 ? px / base : 1 };
 }
 
-export function drawText(P, ctx, w, h){
-  if(!P.textOn || !P.text) return;
+// lum: the background's mean brightness (0..1), for the automatic ink
+export function drawText(P, ctx, w, h, lum){
+  if(!P.textOn) return;
+  if(isLockup(P)){ drawLockup(P, ctx, w, h, lum); return; }
+  if(!P.text) return;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, P.textAlpha));
   ctx.textAlign = 'left';
@@ -138,8 +151,9 @@ function measureLayout(P){
   return L;
 }
 
+// templates are anchored to the page margins: only the simple block is dragged
 export function textBox(P){
-  if(!P.textOn || !P.text) return null;
+  if(!P.textOn || !P.text || isLockup(P)) return null;
   const L = measureLayout(P);
   const n = L.lines.length;
   const half = Math.max(L.px, L.lh) * 0.55;
@@ -148,6 +162,6 @@ export function textBox(P){
 
 // how much the block was shrunk to fit (1 = not at all), for the panel note
 export function textFit(P){
-  if(!P.textOn || !P.text) return 1;
+  if(!P.textOn || !P.text || isLockup(P)) return 1;
   return measureLayout(P).fit;
 }

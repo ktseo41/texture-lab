@@ -25,6 +25,15 @@ export const DEFAULTS = {
   textLine: 0.98,            // line height × size
   textTrack: -0.03,          // letter spacing × size (em)
   textWrap: 0,               // max line width, % of canvas width; 0 = no wrapping
+  // text layout template (engine/lockup.js). "simple" is the one block above.
+  // In a template, `text` is the main text (title, headline or quote) and the
+  // other slots are lines around it; an empty slot is left out
+  textLayout: "simple",      // simple | album | poster | quote | cover
+  textTop: "", textTopR: "", textSub: "", textBody: "", textFoot: "", textFootR: "",
+  textScale: 1,              // size of the template's main block
+  textOrn: true,             // hairline rules and the quote mark
+  textInkAuto: true,         // template ink: warm off-white or warm brown by the background
+  textAccentOn: false, textAccent: "#b5532d", // second ink for the italic line and quote mark
   // subject image (e.g. an app screenshot) composited crisp over everything;
   // the pixels are not part of the state (like the source upload)
   shotOn: false, shotX: 50, shotY: 50,
@@ -32,6 +41,8 @@ export const DEFAULTS = {
   shotRadius: 24,            // corner radius, design px
   shotShadow: 0.5,           // 0..1
   shotBorder: false,         // hairline edge
+  // letterpress: the text pressed into the paper (engine/letterpress.js)
+  lpOn: false, lpDepth: 0.6, lpSqueeze: 0.5, lpUneven: 0.4,
   // export: output = design size × exportScale (not a look param)
   exportScale: 1,
   // halftone
@@ -44,6 +55,12 @@ export const DEFAULTS = {
   cOffX: 0, cOffY: 0, mOffX: 0, mOffY: 0, yOffX: 0, yOffY: 0, kOffX: 0, kOffY: 0,
   misreg: 0,
   cInk: "#00adee", mInk: "#ec008c", yInk: "#fff200", kInk: "#231f20",
+  // print mode: CMYK halftone or a risograph in 2–3 spot inks (engine/riso.js);
+  // paper and misreg are shared by both
+  printMode: "cmyk",         // cmyk | riso
+  risoCount: 2,
+  risoInk1: "#ff48b0", risoInk2: "#0078bf", risoInk3: "#ffe800",
+  risoDensity: 1, risoGrain: 0.35, risoMottle: 0.25, risoTooth: 0.2,
   // fractal glass (ribbed-glass refraction overlay)
   fgOn: false, fgPattern: "vertical", // vertical | grid | pyramid | wave
   fgWidth: 30, fgIrregular: 0.5, fgRefract: 80,
@@ -54,7 +71,11 @@ export const DEFAULTS = {
   grainAmt: 0, grainSize: 1, grainChroma: 0.15, grainMid: 0,
 };
 
-// the user's content: kept when switching presets, left out of saved presets
+// the user's content: kept when switching presets, left out of saved presets.
+// Every text* key is content: the words and also how they are set (template,
+// type setup, ink). The template looks below carry such keys as samples: when
+// a look is picked, a content value the user has not changed follows the look
+// (main.js, sampleContent); one the user wrote or chose is kept.
 export const CONTENT_KEYS = Object.keys(DEFAULTS).filter(k =>
   k === 'width' || k === 'height' || k === 'exportScale' || k.startsWith('text') || k.startsWith('shot'));
 
@@ -125,5 +146,53 @@ export const PRESETS = {
     gradAngle:90, glowX:50, glowY:48, glowSize:70, glowRound:0.45, glowSoft:0.55, glowWarp:0.3,
     htOn:false,
     grainAmt:0.2, grainChroma:0.1,
+  },
+  // ⑨–⑫ template looks from the art-direction study (2026-12): a background,
+  // a print effect and a text lockup with sample words (invented names; the
+  // quote is Yun Dong-ju's 「서시」, 1941, public domain)
+  lateSet: {
+    seed: 5,
+    srcMode:"glow", srcBg:"#0e1117", srcC1:"#c8a24a", srcC2:"#7a2e2a", srcC3:"#2f5d8a",
+    gradAngle:90, glowX:50, glowY:44, glowSize:62, glowRound:0.45, glowSoft:0.6, glowWarp:0.25,
+    htOn:false,
+    grainAmt:0.24, grainChroma:0.08, grainMid:0.5,
+    textOn:true, textPlace:"top", textLayout:"album", textFont:"editorial",
+    text:"Stay a\nWhile", textTop:"Soul Series  No. 7", textTopR:"Stereo",
+    textSub:"Otis Gray & the Late Bloomers", textFoot:"Side A & B   33⅓ rpm", textFootR:"잠시 머물러요",
+    textInkAuto:false, textColor:"#efe6d2", textAccentOn:true, textAccent:"#d9b56a",
+  },
+  soulRevue: {
+    seed: 12,
+    srcMode:"linear", gradAngle:90, srcBg:"#f1d9a8", srcC1:"#e05a2a", srcC2:"#f0a030",
+    printMode:"riso", risoCount:3, risoInk1:"#e8562a", risoInk2:"#f2b632", risoInk3:"#3b2418",
+    paper:"#f3ead6", misreg:4, risoGrain:0.3, risoMottle:0.3, risoTooth:0.25,
+    textOn:true, textPlace:"source", textLayout:"poster", textFont:"soft70",
+    text:"Soul\nRevue", textTop:"Vinyl Night  Vol. 3", textTopR:"Seoul",
+    textSub:"토요일 밤, 바이닐로 듣는 소울", textFoot:"12.27 Sat", textFootR:"19:30–23:00",
+    textBody:"레코드바 느린 오후 2층\n서울 중구 을지로 3가\n입장 25,000원, 한 잔 포함\nDJ 김현 · 박소울",
+    textInkAuto:false, textColor:"#2a1610",
+  },
+  quietLine: {
+    seed: 3,
+    srcBg:"#e8dfcc", srcC1:"#cbbd9f", srcC2:"#f2ebdc", srcC3:"#dccfb4",
+    blobCount:5, blobScale:80, blobSoft:60,
+    cell:4, cOn:false, mOn:false, yOn:false, kInk:"#6a5847", paper:"#f1e9d8",
+    dust:0.25, grainAmt:0.08, grainChroma:0.04,
+    lpOn:true, lpDepth:0.7, lpSqueeze:0.45, lpUneven:0.35,
+    textOn:true, textPlace:"top", textLayout:"quote", textFont:"garamond",
+    text:"별을 노래하는 마음으로\n모든 죽어 가는 것을\n사랑해야지", textTop:"No. 07", textTopR:"Poems, 1941",
+    textFoot:"윤동주, 「서시」", textFootR:"1941",
+    textInkAuto:false, textColor:"#221c18", textAccentOn:true, textAccent:"#8a2e22",
+  },
+  risoZine: {
+    seed: 21,
+    srcBg:"#f4efe4", srcC1:"#ff48b0", srcC2:"#3d5588", srcC3:"#f4efe4",
+    blobCount:5, blobScale:75, blobIrregular:0.6, blobSoft:70,
+    printMode:"riso", risoInk1:"#ff48b0", risoInk2:"#3d5588", paper:"#f4efe4", misreg:5,
+    textOn:true, textPlace:"source", textLayout:"cover", textFont:"hahmlet",
+    text:"밤의 산책", textTop:"Issue 03", textTopR:"2026 겨울",
+    textSub:"Notes on walking after dark", textBody:"서울의 골목을 걷는 열두 가지 방법과\n그 길에서 만난 사람들",
+    textFoot:"Riso Print", textFootR:"8,000원",
+    textInkAuto:false, textColor:"#3d5588", textAccentOn:true, textAccent:"#ff48b0",
   },
 };

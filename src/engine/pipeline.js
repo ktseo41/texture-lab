@@ -1,6 +1,7 @@
 // full render pipeline:
-//   source → CMYK separation/screening → fractal glass → speckle → grain
-//   → screenshot → text on top (when placed on top)
+//   source → CMYK separation/screening or risograph → fractal glass → speckle
+//   → grain → (letterpress impression of text printed into the texture)
+//   → screenshot → text on top (when placed on top; letterpressed if asked)
 //
 // The preview keeps a cache set between frames so only the stages whose
 // params changed are recomputed. Exports and thumbnails render at
@@ -8,12 +9,16 @@
 // neither disturb the preview's caches nor keep big buffers alive.
 
 import { hash3 } from './random.js';
-import { renderSource, sourceKey } from './source.js';
+import { renderSource, sourceKey, sourceLum, getFontGen } from './source.js';
 import { getChannelLayer, chMargin } from './halftone.js';
 import { applyGrain, drawSpeckles } from './grain.js';
 import { applyFractalGlass } from './glass.js';
 import { drawOverlays } from './overlay.js';
 import { scaleParams } from './scale.js';
+import { renderRiso, risoKey, clearRiso } from './riso.js';
+import { drawText, textBox } from './text.js';
+import { isLockup, layoutLockup, lockupInk } from './lockup.js';
+import { buildLetterpress, freeLetterpress } from './letterpress.js';
 
 // transient: a one-off render — reuse one channel canvas, free each stage after use
 export function createCache(transient = false){
@@ -26,6 +31,8 @@ export function createCache(transient = false){
     glass: { key: '', cv: null },    // base + fractal glass
     fx: { key: '', cv: null },       // + speckles + grain (overlays go on top of this)
     ch: {}, turb: { key: '' }, grain: { key: '', n: null },
+    riso: null,                      // riso lookup table + noise grids
+    lp: { key: '', L: null },        // letterpress layers of the text
   };
 }
 const preview = createCache();
@@ -49,18 +56,31 @@ function clearGrain(C){
 function getSource(P, C){
   const key = sourceKey(P);
   if(key !== C.src.key){
+    C.srcCv._lum = null;
     const data = renderSource(P, C.srcCv, P.htOn);
     C.src.data = P.htOn ? data : null;
     C.src.key = key;
+    // brightness before any text was drawn in (set by renderSource when it needed it)
+    C.src.lum = C.srcCv._lum;
   }
   return C.src;
+}
+
+// the automatic text ink follows the source's mean brightness
+const needsLum = P => P.textOn && P.textInkAuto && isLockup(P);
+function srcLum(P, C){
+  if(!needsLum(P)) return undefined;
+  if(C.src.lum == null && C.srcCv.width) C.src.lum = sourceLum(C.srcCv);
+  return C.src.lum == null ? 0.5 : C.src.lum;
 }
 
 // stage 1: source + halftone composite, re-rendered only when its params change
 function getBase(P, C, w, h){
   const src = getSource(P, C);
+  const riso = P.htOn && P.printMode === 'riso';
   const key = !P.htOn
     ? 'plain‖' + src.key + '‖' + w + ',' + h
+    : riso ? 'riso‖' + src.key + '‖' + w + ',' + h + ',' + risoKey(P)
     : src.key + '‖' + [w, h, P._k, P.seed, P.paper, P.inkOpacity, P.misreg,
         P.cell, P.shape, P.dotGain, P.dotMax, P.dotMin,
         P.sizeJitter, P.posJitter, P.roughness, P.turbAmt, P.turbScale,
@@ -79,6 +99,12 @@ function getBase(P, C, w, h){
   if(!P.htOn){
     if(!resized) ctx.clearRect(0, 0, w, h);
     ctx.drawImage(C.srcCv, 0, 0);
+  } else if(riso){
+    if(!src.data){
+      src.data = C.srcCv.getContext('2d').getImageData(0, 0, w, h).data;
+    }
+    if(!C.transient) clearChannels(C);
+    renderRiso(P, src.data, w, h, ctx, C);
   } else {
     if(!src.data){
       src.data = C.srcCv.getContext('2d').getImageData(0, 0, w, h).data;
@@ -116,7 +142,8 @@ function getBase(P, C, w, h){
   Object.assign(B, { key, cv });
   if(C.transient){
     // the source pixels and channel layers are not needed again
-    C.src.data = null; C.srcCv.width = C.srcCv.height = 0; clearChannels(C);
+    srcLum(P, C);
+    C.src.data = null; C.srcCv.width = C.srcCv.height = 0; clearChannels(C); clearRiso(C);
   }
   return B;
 }
@@ -150,7 +177,44 @@ function getGlass(P, base, C, w, h){
 
 function fxKey(P, stage){
   return stage.key + '‖' + [P._k, P.seed, P.fleck, P.dust, P.paper, P.kInk, P.cInk, P.mInk, P.yInk,
-    P.grainAmt, P.grainSize, P.grainChroma, P.grainMid].join(',');
+    P.grainAmt, P.grainSize, P.grainChroma, P.grainMid,
+    P.htOn && P.printMode === 'riso' ? 'riso' + risoKey(P) : ''].join(',');
+}
+
+/* ---- letterpress layers of the text (lpOn), cached on the text alone ---- */
+function textKey(P, lum){
+  const t = [];
+  for(const k of Object.keys(P)) if(k.startsWith('text')) t.push(P[k]);
+  return t.join('\u0001') + '|' + [P.width, P.height, P._k, lum, getFontGen()].join(',');
+}
+function lpBox(P, w, h, lum){
+  if(isLockup(P)){
+    const c = document.createElement('canvas').getContext('2d');
+    return layoutLockup(c, P, w, h, lum).box;
+  }
+  const b = textBox(P);
+  return b && { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
+}
+function getLetterpress(P, C, w, h, lum){
+  const on = P.lpOn && P.textOn && (isLockup(P) || P.text);
+  const E = C.lp;
+  if(!on){ if(E.L){ freeLetterpress(E.L); E.L = null; E.key = ''; } return null; }
+  const mode = P.textPlace === 'top' ? 'top' : 'source';
+  const key = textKey(P, lum) + '|' + [mode, P.seed, P.lpDepth, P.lpSqueeze, P.lpUneven,
+    mode === 'source' ? (P.htOn ? P.paper : P.srcBg) : ''].join(',');
+  if(E.key === key) return E.L;
+  if(E.L) freeLetterpress(E.L);
+  const ink = isLockup(P) ? lockupInk(P, lum).ink : P.textColor;
+  const L = buildLetterpress(P, w, h, lpBox(P, w, h, lum), c => drawText(P, c, w, h, lum), ink,
+    P.htOn ? P.paper : P.srcBg, mode);
+  if(!C.transient){ E.key = key; E.L = L; }
+  return L;
+}
+function overlayExtras(P, C, w, h){
+  const lum = srcLum(P, C);
+  const lp = getLetterpress(P, C, w, h, lum);
+  const top = P.textPlace === 'top';
+  return { lum, lpUnder: lp && !top ? lp : null, lpTop: lp && top ? lp : null, lp };
 }
 
 function finishFx(P, ctx, C, w, h){
@@ -187,6 +251,7 @@ export function render(P0, view){
     preview.w = w; preview.h = h;
   }
   if(!P.htOn){ clearChannels(preview); preview.src.data = null; }
+  if(!(P.htOn && P.printMode === 'riso')) clearRiso(preview);
   if(!P.fgOn) clearGlass(preview);
   if(!(P.grainAmt > 0)) clearGrain(preview);
 
@@ -199,7 +264,7 @@ export function render(P0, view){
   const fx = getFx(P, stage, preview, w, h);
   if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(fx.cv, 0, 0);
-  drawOverlays(P, ctx, w, h, preview);
+  drawOverlays(P, ctx, w, h, preview, overlayExtras(P, preview, w, h));
 }
 
 // the same picture at k × the design size, as stages so callers can yield
@@ -223,7 +288,9 @@ function* stagesAt(P0, k, out){
   ctx.drawImage(base.cv, 0, 0);
   base.cv.width = base.cv.height = 0;
   finishFx(P, ctx, C, w, h);
-  drawOverlays(P, ctx, w, h, C);
+  const ex = overlayExtras(P, C, w, h);
+  drawOverlays(P, ctx, w, h, C, ex);
+  freeLetterpress(ex.lp);
   return out;
 }
 

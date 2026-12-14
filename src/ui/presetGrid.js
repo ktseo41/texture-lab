@@ -1,7 +1,8 @@
 // visual preset picker: a grid of small renders of every preset (factory and
 // the user's own) at the current canvas aspect ratio. Thumbnails show the look
-// only (no text or screenshot), are cached per preset + aspect, and are drawn
-// lazily one per frame so the panel stays responsive.
+// only (no screenshot, and no text unless the look comes with sample text: the
+// template looks show their lockup), are cached per preset + aspect, and are
+// drawn lazily one per frame so the panel stays responsive.
 // Keyboard: the grid is a radio group — Tab lands on the selected tile, the
 // arrow keys move and pick, as the old <select> did.
 
@@ -10,7 +11,8 @@ import { renderThumb, yieldFrame } from './thumbs.js';
 
 // items(): [{ value, name, title, user, params }]
 // labels(): { del, mod }   onMark(value, modified): after the selection marks change
-export function createPresetGrid(box, { items, size, onPick, onDelete, labels, onMark }){
+// prepare(P): optional promise awaited before a tile is drawn (webfonts)
+export function createPresetGrid(box, { items, size, onPick, onDelete, labels, onMark, prepare }){
   let value = '';
   let modified = false;
   let gen = 0;
@@ -20,9 +22,11 @@ export function createPresetGrid(box, { items, size, onPick, onDelete, labels, o
   const aspectKey = () => { const s = size(); return s.w + 'x' + s.h; };
   const keyOf = it => it.value + '|' + aspectKey() + '|' + JSON.stringify(it.params);
 
+  // 12 looks: two rows of six, or three rows of four for the widest canvases
+  // (16:9, 1.91:1), whose thumbnails would get too flat
   function cols(){
     const s = size();
-    return s.w / s.h < 0.85 ? 5 : 4;
+    return s.w / s.h > 1.6 ? 4 : 6;
   }
 
   function build(){
@@ -77,6 +81,10 @@ export function createPresetGrid(box, { items, size, onPick, onDelete, labels, o
       if(!w) continue;     // hidden (folded section): drawn on the next build
       const s = size();
       const P = { ...DEFAULTS, ...t.params, width: s.w, height: s.h };
+      if(prepare && P.textOn){
+        try{ await prepare(P); }catch{}
+        if(g !== gen || t.thumb.firstChild) continue;
+      }
       try{
         const cv = renderThumb(P, w, document.createElement('canvas'));
         if(cache.size > 120) cache.clear();

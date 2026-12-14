@@ -3,6 +3,9 @@
 
 import { t } from '../i18n.js';
 import { EXPORT_SCALES } from '../state/formats.js';
+import { LAYOUT_IDS, layoutSlots, isLockup } from '../engine/lockup.js';
+import { FONT_IDS } from '../engine/typesets.js';
+import { RISO_SETS, risoSetOf, applyRisoSet } from '../state/palettes.js';
 
 // dev-only controls: shown on localhost or with ?debug=1 (params still work via URL/JSON)
 const DEBUG = location.hostname === 'localhost'
@@ -11,6 +14,12 @@ const DEBUG = location.hostname === 'localhost'
 // header switches for effects without an on/off param (grunge, grain) set
 // their amounts to 0 and remember them here, so switching back on restores them
 const memo = {};
+
+const lockup = p => isLockup(p);
+const slot = k => p => layoutSlots(p.textLayout).includes(k);
+const textOff = p => !p.textOn;
+const riso = p => p.printMode === 'riso';
+const cmyk = p => p.printMode !== 'riso';
 
 export const UI = {
   'g-canvas': [
@@ -51,19 +60,38 @@ export const UI = {
   ],
   'g-text': [
     {k:'textOn', t:'check', head:true},
-    {k:'textPlace', t:'seg', opts:['top','source'], hint:true, dim:p=>!p.textOn},
-    {k:'text', t:'textarea', dim:p=>!p.textOn, hint:true},
-    {k:'textFont', t:'select', opts:['heavy','regular','serif','mono'], dim:p=>!p.textOn},
-    {k:'textAlign', t:'seg', opts:['left','center','right'], dim:p=>!p.textOn},
-    {k:'textSize', t:'range', min:4, max:60, step:0.5, hint:true, dim:p=>!p.textOn},
-    {k:'textWrap', t:'range', min:0, max:100, step:1, hint:true, dim:p=>!p.textOn},
-    {k:'textLine', t:'range', min:0.7, max:2, step:0.01, dim:p=>!p.textOn},
-    {k:'textTrack', t:'range', min:-0.15, max:0.5, step:0.005, dim:p=>!p.textOn},
-    {k:'textX', t:'range', min:0, max:100, step:0.5, dim:p=>!p.textOn},
-    {k:'textY', t:'range', min:0, max:100, step:0.5, dim:p=>!p.textOn},
-    {k:'textColor', t:'color', dim:p=>!p.textOn},
-    {k:'textAlpha', t:'range', min:0, max:1, step:0.01, dim:p=>!p.textOn},
-    {k:'textCursor', t:'check', dim:p=>!p.textOn, hint:true, show:()=>DEBUG},
+    // text layout template: the simple block, or a lockup with named lines
+    {k:'textLayout', t:'select', opts:LAYOUT_IDS, hint:true, dim:textOff},
+    {k:'textPlace', t:'seg', opts:['top','source'], hint:true, dim:textOff},
+    {k:'textFont', t:'select', opts:FONT_IDS, hint:true, dim:textOff},
+    {k:'textTop', t:'text', show:slot('textTop'), dim:textOff},
+    {k:'textTopR', t:'text', show:slot('textTopR'), dim:textOff},
+    {k:'text', t:'textarea', dim:textOff, hint:true, labelBy:p => lockup(p) ? 'textMain' : 'text'},
+    {k:'textSub', t:'text', show:slot('textSub'), dim:textOff},
+    {k:'textBody', t:'textarea', show:slot('textBody'), dim:textOff, hint:true},
+    {k:'textFoot', t:'text', show:slot('textFoot'), dim:textOff},
+    {k:'textFootR', t:'text', show:slot('textFootR'), dim:textOff},
+    {k:'textScale', t:'range', min:0.5, max:1.5, step:0.01, show:lockup, dim:textOff},
+    {k:'textOrn', t:'check', show:lockup, dim:textOff},
+    {k:'textInkAuto', t:'check', hint:true, show:lockup, dim:textOff},
+    {k:'textColor', t:'color', show:p => !lockup(p) || !p.textInkAuto, dim:textOff},
+    {k:'textAccentOn', t:'check', hint:true, show:lockup, dim:textOff},
+    {k:'textAccent', t:'color', show:p => lockup(p) && p.textAccentOn, dim:textOff},
+    // the simple block: size, wrapping and position by hand
+    {k:'textAlign', t:'seg', opts:['left','center','right'], show:p => !lockup(p), dim:textOff},
+    {k:'textSize', t:'range', min:4, max:60, step:0.5, hint:true, show:p => !lockup(p), dim:textOff},
+    {k:'textWrap', t:'range', min:0, max:100, step:1, hint:true, show:p => !lockup(p), dim:textOff},
+    {k:'textLine', t:'range', min:0.7, max:2, step:0.01, show:p => !lockup(p), dim:textOff},
+    {k:'textTrack', t:'range', min:-0.15, max:0.5, step:0.005, show:p => !lockup(p), dim:textOff},
+    {k:'textX', t:'range', min:0, max:100, step:0.5, show:p => !lockup(p), dim:textOff},
+    {k:'textY', t:'range', min:0, max:100, step:0.5, show:p => !lockup(p), dim:textOff},
+    {k:'textAlpha', t:'range', min:0, max:1, step:0.01, dim:textOff},
+    {k:'textCursor', t:'check', dim:textOff, hint:true, show:p => DEBUG && !lockup(p)},
+    // letterpress: the text pressed into the paper
+    {k:'lpOn', t:'check', hint:true, dim:textOff},
+    {k:'lpDepth', t:'range', min:0, max:1, step:0.01, hint:true, dim:p => !p.textOn || !p.lpOn},
+    {k:'lpSqueeze', t:'range', min:0, max:1, step:0.01, hint:true, dim:p => !p.textOn || !p.lpOn},
+    {k:'lpUneven', t:'range', min:0, max:1, step:0.01, hint:true, dim:p => !p.textOn || !p.lpOn},
   ],
   'g-shot': [
     {k:'shotOn', t:'check', head:true},
@@ -76,25 +104,37 @@ export const UI = {
   ],
   'g-halftone': [
     {k:'htOn', t:'check', head:true},
-    {k:'cell', t:'range', min:2, max:30, step:0.5, dim:p=>!p.htOn},
-    {k:'shape', t:'select', opts:['circle','diamond','square','ellipse','line'], dim:p=>!p.htOn},
-    {k:'dotGain', t:'range', min:0.3, max:2.5, step:0.01, hint:true, dim:p=>!p.htOn},
-    {k:'dotMax', t:'range', min:0.5, max:2.2, step:0.01, dim:p=>!p.htOn},
-    {k:'dotMin', t:'range', min:0, max:0.3, step:0.005, dim:p=>!p.htOn},
-    {k:'sizeJitter', t:'range', min:0, max:1, step:0.01, hint:true, dim:p=>!p.htOn},
-    {k:'posJitter', t:'range', min:0, max:1, step:0.01, dim:p=>!p.htOn},
-    {k:'roughness', t:'range', min:0, max:1, step:0.01, hint:true, dim:p=>!p.htOn},
-    {k:'inkOpacity', t:'range', min:0.3, max:1, step:0.01, dim:p=>!p.htOn},
+    // CMYK dots, or a risograph in the user's 2–3 spot inks
+    {k:'printMode', t:'seg', opts:['cmyk','riso'], hint:true, dim:p=>!p.htOn},
+    {k:'risoSet', t:'select', opts:[...Object.keys(RISO_SETS), 'custom'], hint:true, show:riso, dim:p=>!p.htOn,
+      virtual:{ get: p => risoSetOf(p), set: (p, v) => applyRisoSet(p, v) }},
+    {k:'risoCount', t:'range', min:2, max:3, step:1, show:riso, dim:p=>!p.htOn},
+    {k:'risoInk1', t:'color', show:riso, dim:p=>!p.htOn},
+    {k:'risoInk2', t:'color', show:riso, dim:p=>!p.htOn},
+    {k:'risoInk3', t:'color', show:p => riso(p) && p.risoCount >= 3, dim:p=>!p.htOn},
+    {k:'risoDensity', t:'range', min:0.4, max:1.6, step:0.01, hint:true, show:riso, dim:p=>!p.htOn},
+    {k:'risoGrain', t:'range', min:0, max:1, step:0.01, hint:true, show:riso, dim:p=>!p.htOn},
+    {k:'risoMottle', t:'range', min:0, max:1, step:0.01, hint:true, show:riso, dim:p=>!p.htOn},
+    {k:'risoTooth', t:'range', min:0, max:1, step:0.01, hint:true, show:riso, dim:p=>!p.htOn},
+    {k:'cell', t:'range', min:2, max:30, step:0.5, show:cmyk, dim:p=>!p.htOn},
+    {k:'shape', t:'select', opts:['circle','diamond','square','ellipse','line'], show:cmyk, dim:p=>!p.htOn},
+    {k:'dotGain', t:'range', min:0.3, max:2.5, step:0.01, hint:true, show:cmyk, dim:p=>!p.htOn},
+    {k:'dotMax', t:'range', min:0.5, max:2.2, step:0.01, show:cmyk, dim:p=>!p.htOn},
+    {k:'dotMin', t:'range', min:0, max:0.3, step:0.005, show:cmyk, dim:p=>!p.htOn},
+    {k:'sizeJitter', t:'range', min:0, max:1, step:0.01, hint:true, show:cmyk, dim:p=>!p.htOn},
+    {k:'posJitter', t:'range', min:0, max:1, step:0.01, show:cmyk, dim:p=>!p.htOn},
+    {k:'roughness', t:'range', min:0, max:1, step:0.01, hint:true, show:cmyk, dim:p=>!p.htOn},
+    {k:'inkOpacity', t:'range', min:0.3, max:1, step:0.01, show:cmyk, dim:p=>!p.htOn},
     {k:'misreg', t:'range', min:0, max:20, step:0.5, hint:true, dim:p=>!p.htOn},
     // turbulence bends where the dots sample the source, so it lives here:
     // without the halftone there are no dots to bend
-    {k:'turbAmt', t:'range', min:0, max:60, step:0.5, hint:true, dim:p=>!p.htOn},
-    {k:'turbScale', t:'range', min:5, max:200, step:1, dim:p=>!p.htOn || p.turbAmt===0},
+    {k:'turbAmt', t:'range', min:0, max:60, step:0.5, hint:true, show:cmyk, dim:p=>!p.htOn},
+    {k:'turbScale', t:'range', min:5, max:200, step:1, show:cmyk, dim:p=>!p.htOn || p.turbAmt===0},
     {k:'paper', t:'color', dim:p=>!p.htOn},
-    {k:'cInk', t:'color', dim:p=>!p.htOn},
-    {k:'mInk', t:'color', dim:p=>!p.htOn},
-    {k:'yInk', t:'color', dim:p=>!p.htOn},
-    {k:'kInk', t:'color', dim:p=>!p.htOn},
+    {k:'cInk', t:'color', show:cmyk, dim:p=>!p.htOn},
+    {k:'mInk', t:'color', show:cmyk, dim:p=>!p.htOn},
+    {k:'yInk', t:'color', show:cmyk, dim:p=>!p.htOn},
+    {k:'kInk', t:'color', show:cmyk, dim:p=>!p.htOn},
   ],
   'g-glass': [
     {k:'fgOn', t:'check', head:true},
@@ -174,14 +214,21 @@ function headOn(def, P){ return def.virtual ? def.virtual.get(P) : !!P[def.k]; }
 
 function readInput(d, inp){
   if(d.t === 'check') return inp.checked;
-  if(d.t === 'select' || d.t === 'color' || d.t === 'textarea') return inp.value;
+  if(d.t === 'select' || d.t === 'color' || d.t === 'textarea' || d.t === 'text') return inp.value;
   return +inp.value;
 }
 function fmt(v){
   return (typeof v === 'number' && !Number.isInteger(v)) ? v.toFixed(2).replace(/\.?0+$/,'') : String(v);
 }
 
+let lastP = null;
+const labelKey = (def, P) => def.labelBy && P ? def.labelBy(P) : def.k;
+
 export function updateVisibility(P){
+  lastP = P;
+  for(const it of labeled){
+    if(it.def.labelBy) it.lab.textContent = t(labelKey(it.def, P));
+  }
   for(const h of heads){
     const on = headOn(h.def, P);
     h.inp.checked = on;
@@ -220,7 +267,7 @@ export function relabelControls(){
     h.sw.title = t(h.def.k);
   }
   for(const it of labeled){
-    it.lab.textContent = t(it.def.k);
+    it.lab.textContent = t(labelKey(it.def, lastP));
     if(it.hintEl) it.hintEl.textContent = t('hint.' + it.def.k);
     if(it.rst) it.rst.title = t('title.rstOne');
     if(it.def.t === 'select'){
@@ -332,7 +379,10 @@ export function buildControls(getP, onChange, getBaseline){
         inp = document.createElement('input'); inp.type = 'checkbox';
         row.appendChild(inp);
       } else if(d.t === 'textarea'){
-        inp = document.createElement('textarea'); inp.rows = 2;
+        inp = document.createElement('textarea'); inp.rows = d.k === 'textBody' ? 3 : 2;
+        row.appendChild(inp);
+      } else if(d.t === 'text'){
+        inp = document.createElement('input'); inp.type = 'text';
         row.appendChild(inp);
       } else if(d.t === 'seg'){
         inp = document.createElement('div');
@@ -365,6 +415,7 @@ export function buildControls(getP, onChange, getBaseline){
       const rst = document.createElement('button');
       rst.type = 'button'; rst.className = 'rst'; rst.textContent = '↺';
       rst.title = t('title.rstOne'); rst.style.visibility = 'hidden';
+      if(d.virtual) rst.hidden = true;
       rst.addEventListener('click', () => {
         const P = getP();
         P[d.k] = getBaseline()[d.k];
@@ -390,6 +441,7 @@ export function buildControls(getP, onChange, getBaseline){
           if(inp.value === '' || !Number.isFinite(v)) return;
           if(d.k === 'width' || d.k === 'height') v = Math.min(8192, Math.max(1, Math.round(v)));
         }
+        if(d.virtual){ d.virtual.set(P, v); syncUI(P); onChange(d.k); return; }
         P[d.k] = v;
         if(val) val.textContent = fmt(P[d.k]);
         if(d.t === 'range') setFill(inp);
@@ -424,6 +476,8 @@ export function buildControls(getP, onChange, getBaseline){
     bind(ox, ch.id + 'OffX', 'number');
     bind(oy, ch.id + 'OffY', 'number');
   }
-  // whole channel block (hint + grid) follows the halftone master toggle
+  // whole channel block (hint + grid) follows the halftone master toggle,
+  // and is CMYK only
   dimRules.push({ fn: p => !p.htOn, els: [chBox.closest('.grp')] });
+  visRules.push({ fn: cmyk, els: [chBox.closest('.grp')] });
 }

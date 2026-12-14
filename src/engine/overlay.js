@@ -5,6 +5,7 @@
 // they can't go into a share link.
 
 import { drawText } from './text.js';
+import { applyLetterpress } from './letterpress.js';
 
 let shotImg = null;
 let shotId = 0;
@@ -102,7 +103,14 @@ export function drawShot(P, ctx, w, h, cache){
   }
 }
 
-export function drawOverlays(P, ctx, w, h, cache){
+// ex (pipeline.js): lum = source brightness for the automatic ink;
+// lpUnder = the impression of text printed into the texture (under the
+// screenshot); lpTop = text on top, letterpressed instead of drawn flat
+export function drawOverlays(P, ctx, w, h, cache, ex = {}){
+  if(ex.lpUnder) applyLetterpress(ctx, ex.lpUnder);
   drawShot(P, ctx, w, h, cache);
-  if(P.textPlace === 'top') drawText(P, ctx, w, h);
+  if(P.textPlace === 'top'){
+    if(ex.lpTop) applyLetterpress(ctx, ex.lpTop);
+    else drawText(P, ctx, w, h, ex.lum);
+  }
 }

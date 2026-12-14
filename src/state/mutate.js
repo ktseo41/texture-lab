@@ -26,6 +26,8 @@ const OFF_AT_ZERO = new Set(['posterize', 'misreg', 'turbAmt', 'fleck', 'dust', 
 const FLIP_SELECTS = new Set(['shape', 'fgPattern']);
 // keep the preview fast: very fine dots multiply the halftone work
 const FLOOR = { cell: 5 };
+// counts that change what is printed, not how: left to the user
+const FIXED = new Set(['risoCount']);
 
 const rand = (a, b) => a + Math.random() * (b - a);
 function gauss(){
@@ -47,7 +49,7 @@ const live = (d, P) => !(d.show && !d.show(P)) && !(d.dim && d.dim(P));
 // numeric sliders that a variation may move in a section
 export function numericDefs(P, gid){
   if(!GATES[gid] || !GATES[gid](P)) return [];
-  return UI[gid].filter(d => d.t === 'range' && !CONTENT_KEYS.includes(d.k)
+  return UI[gid].filter(d => d.t === 'range' && !CONTENT_KEYS.includes(d.k) && !FIXED.has(d.k)
     && live(d, P) && !(OFF_AT_ZERO.has(d.k) && P[d.k] === 0));
 }
 
@@ -58,7 +60,11 @@ export function colorKeys(P){
   const print = [];
   if(P.htOn){
     print.push('paper');
-    for(const c of ['c', 'm', 'y', 'k']) if(P[c + 'On']) print.push(c + 'Ink');
+    if(P.printMode === 'riso'){
+      for(let i = 1; i <= (P.risoCount >= 3 ? 3 : 2); i++) print.push('risoInk' + i);
+    } else {
+      for(const c of ['c', 'm', 'y', 'k']) if(P[c + 'On']) print.push(c + 'Ink');
+    }
   }
   return { src, print };
 }
@@ -132,7 +138,7 @@ function recolorPrint(P, out, keys){
     const [, , l] = hexToHsl(P.paper);
     out.paper = hslToHex(rand(0, 360), rand(0.12, 0.45), Math.max(l, 0.8));
   }
-  const inks = keys.filter(k => k.endsWith('Ink'));
+  const inks = keys.filter(k => /Ink\d?$/.test(k));
   if(inks.length && Math.random() < 0.5){
     // rotate all inks together: a riso-like two-, three- or four-color print
     const dh = rand(30, 330);
@@ -162,11 +168,19 @@ function jitter(P, out, defs, spread, chance = 1){
 
 const newSeed = () => 1 + Math.floor(Math.random() * 99999);
 
-// mode: 'seed' | 'colors' | 'nudge' | 'shake'
+// mode: 'seed' | 'colors' | 'nudge' | 'shake' | 'gentle'
 // opts: { section (for nudge), keepColors, keepSeed (for shake) }
+// 'gentle' is simple mode's shuffle: a new seed, and about half the live
+// sliders of every switched-on part moved a little. Colors and the on / off
+// state of every effect stay.
 export function mutate(P, mode, opts = {}){
   const out = { ...P };
-  if(mode === 'seed'){
+  if(mode === 'gentle'){
+    out.seed = newSeed();
+    for(const gid of VARY_SECTIONS) jitter(P, out, numericDefs(P, gid), 0.04, 0.5);
+    // an amount that was on stays on
+    for(const k of OFF_AT_ZERO) if(P[k] > 0 && out[k] <= 0) out[k] = P[k];
+  } else if(mode === 'seed'){
     out.seed = newSeed();
   } else if(mode === 'colors'){
     const { src, print } = colorKeys(P);

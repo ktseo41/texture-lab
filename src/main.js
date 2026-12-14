@@ -9,12 +9,15 @@ import { render, renderExport } from './engine/pipeline.js';
 import { outputSize } from './engine/scale.js';
 import { setUploadedImage, clearUploadedImage, hasUploadedImage, bumpFontGen } from './engine/source.js';
 import { setShotImage, clearShotImage, hasShotImage, shotBox } from './engine/overlay.js';
-import { textBox, textFontSpec, textFit } from './engine/text.js';
+import { textBox, textFit } from './engine/text.js';
+import { ensureFonts } from './engine/fontload.js';
+import { SLOT_KEYS } from './engine/lockup.js';
 import { buildControls, syncUI, setSeg, updateVisibility, relabelControls, updateDirty, groupOf } from './ui/controls.js';
 import { createHistory } from './state/history.js';
 import { createPresetGrid } from './ui/presetGrid.js';
 import { createVariations } from './ui/variations.js';
-import { VARY_SECTIONS } from './state/mutate.js';
+import { VARY_SECTIONS, mutate } from './state/mutate.js';
+import { createSimple } from './ui/simple.js';
 import { t, initLang, setLang, getLang, applyStatic } from './i18n.js';
 
 let P = { ...DEFAULTS };
@@ -113,13 +116,12 @@ mobileMQ.addEventListener('change', () => { if(!mobileMQ.matches) setActual(fals
 document.fonts.ready.then(() => { bumpFontGen(); requestRender(); });
 
 // canvas text only uses a webfont that is already loaded, and the Korean /
-// Japanese faces come in subsets: load exactly the glyphs the text needs
+// Japanese faces come in subsets: load exactly the glyphs the text needs.
+// A type setup's faces are fetched the first time it is used (engine/fonts.js)
 function ensureTextFont(){
-  if(!P.textOn || !P.text) return;
-  const spec = textFontSpec(P, 40);
-  try{ if(document.fonts.check(spec, P.text)) return; }catch{ return; }
-  document.fonts.load(spec, P.text).then(faces => {
-    if(faces.length){ bumpFontGen(); requestRender(); }
+  if(!P.textOn) return;
+  ensureFonts(P).then(fresh => {
+    if(fresh){ bumpFontGen(); requestRender(); }
   }).catch(() => {});
 }
 
@@ -329,12 +331,14 @@ function onParamChange(key){
   scheduleURLUpdate(P, currentPreset);
   if(key === 'exportScale'){
     syncCanvasExtras();
+    simple.sync(P);
     if(!restoring) scheduleCommit();
     return;
   }
   updateVisibility(P);
   const base = baselineOf();
   updateDirty(P, base);
+  simple.sync(P);
   presetGrid.setModified(Object.keys(DEFAULTS).some(k => !CONTENT_KEYS.includes(k) && P[k] !== base[k]));
   presetGrid.maybeRefresh();
   syncCanvasExtras();
@@ -344,8 +348,10 @@ function onParamChange(key){
   if(!restoring) scheduleCommit();
 }
 
-// fold sections whose feature is inactive in the current state
-function updateSections(P){
+// fold sections whose feature is inactive in the current state. On first
+// load the source and screenshot sections fold too (studio opens with size,
+// look and the effects that are on)
+function updateSections(P, first = false){
   const open = {
     'g-halftone': P.htOn,
     'g-glass': P.fgOn,
@@ -353,6 +359,10 @@ function updateSections(P){
     'g-grain': P.grainAmt > 0,
     'g-text': P.textOn,
   };
+  if(first){
+    open['g-source'] = P.srcMode === 'image';
+    open['g-shot'] = P.shotOn;
+  }
   for(const [gid, on] of Object.entries(open)){
     document.getElementById(gid).closest('details').open = on;
   }
@@ -365,6 +375,8 @@ function updateSections(P){
 const history = createHistory(50);
 const undoBtn = document.getElementById('undo');
 const redoBtn = document.getElementById('redo');
+const sUndo = document.getElementById('sUndo');
+const sRedo = document.getElementById('sRedo');
 let restoring = false;
 let commitTimer = null;
 let pointerHeld = false;
@@ -372,8 +384,8 @@ let commitOnRelease = false;
 const snapshot = () => ({ P, ps: currentPreset });
 
 function updateUndoButtons(){
-  undoBtn.disabled = !history.canUndo();
-  redoBtn.disabled = !history.canRedo();
+  undoBtn.disabled = sUndo.disabled = !history.canUndo();
+  redoBtn.disabled = sRedo.disabled = !history.canRedo();
 }
 function commitNow(){
   clearTimeout(commitTimer);
@@ -466,29 +478,31 @@ function updateTextFitNote(){
 }
 
 /* ---------- format chips (canvas section) ---------- */
+function pickFormat(f){
+  const sizeChanged = P.width !== f.w || P.height !== f.h;
+  P.width = f.w; P.height = f.h; P.exportScale = f.scale;
+  syncUI(P, ['width', 'height']);
+  onParamChange(sizeChanged ? undefined : 'exportScale');
+}
+function swapSize(){
+  [P.width, P.height] = [P.height, P.width];
+  syncUI(P, ['width', 'height']);
+  onParamChange();
+}
 const formatsBox = document.getElementById('formats');
 const fmtBtns = [];
 for(const f of FORMATS){
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'fmt';
   b.innerHTML = `<b>${f.ratio}</b><span></span>`;
-  b.addEventListener('click', () => {
-    const sizeChanged = P.width !== f.w || P.height !== f.h;
-    P.width = f.w; P.height = f.h; P.exportScale = f.scale;
-    syncUI(P, ['width', 'height']);
-    onParamChange(sizeChanged ? undefined : 'exportScale');
-  });
+  b.addEventListener('click', () => pickFormat(f));
   formatsBox.appendChild(b);
   fmtBtns.push({ b, f });
 }
 // swap orientation sits in the width row, between the two size fields
 const swapBtn = document.createElement('button');
 swapBtn.type = 'button'; swapBtn.className = 'swap'; swapBtn.textContent = '⇅';
-swapBtn.addEventListener('click', () => {
-  [P.width, P.height] = [P.height, P.width];
-  syncUI(P, ['width', 'height']);
-  onParamChange();
-});
+swapBtn.addEventListener('click', swapSize);
 {
   const widthRow = document.querySelector('#g-canvas .row');
   widthRow.insertBefore(swapBtn, widthRow.querySelector('.rst'));
@@ -504,6 +518,27 @@ function labelFormats(){
 }
 
 /* ---------- export scale + output size ---------- */
+const sScale = document.getElementById('sScale');
+// the scale simple mode's print button uses: the current one when above 1,
+// otherwise x3, or the largest that the browser can still draw (0: none)
+function printScale(){
+  if(P.exportScale > 1) return P.exportScale;
+  let best = 0;
+  for(const s of [2, 3]){
+    const o = outputSize(P, s);
+    if(fitsCanvas(o.w, o.h)) best = s;
+  }
+  return best;
+}
+for(const b of sScale.children){
+  b.setAttribute('role', 'radio');
+  b.addEventListener('click', () => {
+    const v = b.dataset.v === '1' ? 1 : printScale();
+    if(!v || P.exportScale === v) return;
+    P.exportScale = v;
+    onParamChange('exportScale');
+  });
+}
 const scaleBox = document.getElementById('exportScale');
 const outSize = document.getElementById('outSize');
 const fitsCanvas = (w, h) => w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_AREA;
@@ -535,6 +570,19 @@ function syncCanvasExtras(){
     b.disabled = !fitsCanvas(o.w, o.h);
     b.title = b.disabled ? t('title.scaleTooBig') : `${o.w}×${o.h}`;
   }
+  // simple mode: normal (x1) or print size. Print is x3, or the scale already
+  // chosen when it is above 1 (the A poster chip picks x2 for A4)
+  const printK = printScale();
+  for(const b of sScale.children){
+    const k = b.dataset.v === '1' ? 1 : printK;
+    const o = outputSize(P, k);
+    const on = b.dataset.v === '1' ? P.exportScale === 1 : P.exportScale > 1;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.disabled = !k;
+    b.querySelector('b').textContent = t(b.dataset.v === '1' ? 's.scale.normal' : 's.scale.print') + (k ? ' ×' + k : '');
+    b.querySelector('small').textContent = k ? `${o.w}×${o.h}` : '';
+  }
   const o = outputSize(P, P.exportScale);
   outSize.title = t('export.out').replace('{w}', o.w).replace('{h}', o.h);
   outSize.innerHTML = '';
@@ -557,13 +605,17 @@ function presetItems(){
 
 const presetGrid = createPresetGrid(document.getElementById('presetGrid'), {
   items: presetItems,
+  // looks that come with sample text show it: load its faces first (small
+  // subsets only; MaruBuri's big file waits until the look is really used)
+  prepare: Q => ensureFonts(Q, { skipBig: true }),
   size: () => ({ w: P.width, h: P.height }),
   labels: () => ({ del: t('title.delPresetNamed'), mod: t('presets.modified') }),
   onMark: updatePresetStatus,
   onPick: v => step(() => {
+    const from = currentPreset;
     currentPreset = v;
     presetGrid.setValue(v);
-    applyPreset(v, true);
+    applyPreset(v, true, from);
   }),
   onDelete: deletePreset,
 });
@@ -580,14 +632,36 @@ function updatePresetStatus(v, modified){
   el.title = name;
   el.classList.toggle('mod', modified);
   el.dataset.mod = modified ? t('presets.modified') : '';
+  const sm = document.getElementById('sLookMeta');
+  sm.textContent = !v ? '' : v.startsWith('u:') ? v.slice(2) : t('presetShort.' + v);
+  sm.title = name;
+  sm.classList.toggle('mod', modified);
+  sm.dataset.mod = modified ? t('presets.modified') : '';
 }
 
 // keepContent: switching looks keeps what the user made (canvas size, text and
-// its settings, the screenshot layer, export scale); only the style changes
-function applyPreset(v, keepContent = false){
+// its settings, the screenshot layer, export scale); only the style changes.
+// A look may come with sample content (a text template, its type setup and
+// sample words): a content value the user has not changed (still the default,
+// or still the previous look's sample) follows the new look; anything the user
+// wrote or chose stays. Text stays on once the user has written their own words.
+function sampleContent(from, to){
+  const was = k => (k in from ? from[k] : DEFAULTS[k]);
+  const next = k => (k in to ? to[k] : DEFAULTS[k]);
+  const ownWords = SLOT_KEYS.some(k => P[k] !== was(k) && String(P[k]).trim());
   const keep = {};
-  if(keepContent) for(const k of CONTENT_KEYS) keep[k] = P[k];
-  P = { ...DEFAULTS, ...resolvePreset(v), ...keep };
+  for(const k of CONTENT_KEYS){
+    if(k === 'textOn') keep[k] = ownWords || P[k] !== was(k) ? P[k] : next(k);
+    else keep[k] = P[k] === was(k) ? next(k) : P[k];
+  }
+  return keep;
+}
+function applyPreset(v, keepContent = false, from = ''){
+  const to = resolvePreset(v);
+  const keep = keepContent ? sampleContent(resolvePreset(from), to) : {};
+  // a photo printed into the pattern stays when trying another look
+  if(keepContent && P.srcMode === 'image' && hasUploadedImage()) keep.srcMode = 'image';
+  P = { ...DEFAULTS, ...to, ...keep };
   syncUI(P);
   updateSections(P);
   onParamChange();
@@ -650,6 +724,7 @@ const variations = createVariations({
   activeSection: () => lastSection,
   onOpenChange: open => {
     varBtn.classList.toggle('on', open);
+    document.getElementById('sVar').classList.toggle('on', open);
     stage.classList.toggle('varying', open);
     if(open) setActual(false);
   },
@@ -673,7 +748,11 @@ const toBlob = cv => new Promise((res, rej) =>
 async function renderFinalBlob(snap, k){
   exporting = true;
   let cv = null;
-  const isFast = k === 1 && !pending && view.width === snap.width && view.height === snap.height;
+  // never export with a stand-in font: wait for the text's faces
+  let fresh = false;
+  try{ fresh = await ensureFonts(snap); }catch{}
+  if(fresh){ bumpFontGen(); requestRender(); }
+  const isFast = !fresh && k === 1 && !pending && view.width === snap.width && view.height === snap.height;
   if(!isFast){
     const o = outputSize(snap, k);
     busy.textContent = t('busy.export').replace('{w}', o.w).replace('{h}', o.h);
@@ -765,9 +844,11 @@ const uploadInput = document.getElementById('upload');
 const clearUploadBtn = document.getElementById('clearUpload');
 let uploadURL = null;
 let uploadGen = 0;
-uploadInput.addEventListener('change', e => {
-  const f = e.target.files[0];
-  if(!f) return;
+uploadInput.addEventListener('change', e => { loadUpload(e.target.files[0], true); });
+// an image printed into the pattern (source mode "image")
+function loadUpload(f, fromInput = false){
+  if(!f || !f.type.startsWith('image/')) return;
+  if(!fromInput) uploadInput.value = '';
   const gen = ++uploadGen;
   const url = URL.createObjectURL(f);
   const img = new Image();
@@ -776,16 +857,19 @@ uploadInput.addEventListener('change', e => {
     if(uploadURL) URL.revokeObjectURL(uploadURL);
     uploadURL = url;
     setUploadedImage(img);
-    P.srcMode = 'image';
-    clearUploadBtn.hidden = false;
-    syncUI(P); updateVisibility(P); onParamChange();
+    step(() => {
+      P.srcMode = 'image';
+      clearUploadBtn.hidden = false;
+      syncUI(P); updateVisibility(P); onParamChange();
+    });
+    toast(t('toast.uploadLoaded'));
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
     if(gen === uploadGen) toast(t('toast.shotFail'));
   };
   img.src = url;
-});
+}
 clearUploadBtn.addEventListener('click', () => {
   uploadGen++;
   clearUploadedImage();
@@ -815,11 +899,13 @@ function loadShot(file, fromInput = false){
     if(shotURL) URL.revokeObjectURL(shotURL);
     shotURL = url;
     setShotImage(img);
-    P.shotOn = true;
-    clearShotBtn.hidden = false;
-    syncUI(P, ['shotOn']);
-    document.getElementById('g-shot').closest('details').open = true;
-    onParamChange();
+    step(() => {
+      P.shotOn = true;
+      clearShotBtn.hidden = false;
+      syncUI(P, ['shotOn']);
+      document.getElementById('g-shot').closest('details').open = true;
+      onParamChange();
+    });
     toast(t('toast.shotLoaded'));
   };
   img.onerror = () => {
@@ -870,6 +956,103 @@ document.addEventListener('paste', e => {
   if(loadShot(item.getAsFile())) e.preventDefault();
 });
 
+/* ---------- simple mode ---------- */
+// shuffle: a new seed and a gentle nudge of the look (colors stay)
+function shuffle(){
+  step(() => {
+    P = mutate(P, 'gentle');
+    syncUI(P);
+    onParamChange();
+  });
+}
+const simple = createSimple({
+  getP: () => P,
+  setP: Q => { P = Q; syncUI(P); },
+  base: () => (currentPreset ? baselineOf() : null),
+  change: key => onParamChange(key),
+  step,
+  act: {
+    format: pickFormat,
+    swap: swapSize,
+    shuffle,
+    variations: () => variations.isOpen() ? variations.close() : variations.open(),
+    undo, redo,
+    chooseUpload: () => uploadInput.click(),
+    chooseShot: () => shotInput.click(),
+    dropUpload: f => loadUpload(f),
+    dropShot: f => loadShot(f),
+    clearUpload: () => clearUploadBtn.click(),
+    clearShot: () => clearShotBtn.click(),
+    hasUpload: hasUploadedImage,
+    hasShot: hasShotImage,
+  },
+});
+
+/* ---------- mode: simple / studio ----------
+   Two views of the same P. UI only: localStorage, never the URL, so a link
+   opens in whatever mode the visitor uses. New visitors start in simple */
+const MODES = ['simple', 'studio'];
+const modeBtns = [...document.querySelectorAll('#modeSwitch button')];
+const gridEl = document.getElementById('presetGrid');
+function applyMode(m){
+  if(!MODES.includes(m)) m = 'simple';
+  const changed = document.body.dataset.mode !== m;
+  document.body.dataset.mode = m;
+  modeBtns.forEach(b => {
+    b.classList.toggle('on', b.dataset.v === m);
+    b.setAttribute('aria-checked', b.dataset.v === m ? 'true' : 'false');
+  });
+  try{ localStorage.setItem('texlab-mode', m); }catch{}
+  // one preset grid, moved to the view in use (its thumbnails stay drawn)
+  const slot = document.getElementById(m === 'simple' ? 'sGridSlot' : 'gridSlotStudio');
+  if(gridEl.parentNode !== slot) slot.appendChild(gridEl);
+  presetGrid.fill();
+  // fields typed into one view show up in the other
+  syncUI(P);
+  updateVisibility(P);
+  simple.sync(P);
+  closeMore();
+  if(changed) panel.scrollTop = 0;
+}
+modeBtns.forEach(b => {
+  b.setAttribute('role', 'radio');
+  b.addEventListener('click', () => applyMode(b.dataset.v));
+});
+
+/* ---------- more menu (simple mode): link and JSON ---------- */
+const moreBtn = document.getElementById('moreBtn');
+const moreMenu = document.getElementById('moreMenu');
+function closeMore(){
+  if(moreMenu.hidden) return;
+  moreMenu.hidden = true;
+  moreBtn.setAttribute('aria-expanded', 'false');
+  moreBtn.classList.remove('on');
+}
+moreBtn.addEventListener('click', () => {
+  if(!moreMenu.hidden){ closeMore(); return; }
+  moreMenu.hidden = false;
+  moreBtn.setAttribute('aria-expanded', 'true');
+  moreBtn.classList.add('on');
+  moreMenu.querySelector('button').focus();
+});
+moreMenu.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if(!b) return;
+  closeMore();
+  document.getElementById(b.dataset.act).click();
+});
+document.addEventListener('pointerdown', e => {
+  if(!moreMenu.hidden && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) closeMore();
+});
+moreMenu.addEventListener('keydown', e => {
+  const items = [...moreMenu.querySelectorAll('button')];
+  const i = items.indexOf(document.activeElement);
+  if(e.key === 'Escape'){ e.preventDefault(); closeMore(); moreBtn.focus(); }
+  else if(e.key === 'ArrowDown'){ e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  else if(e.key === 'Tab') closeMore();
+});
+
 /* ---------- language ---------- */
 const langBtns = [...document.querySelectorAll('#langSwitch button')];
 function applyLang(l){
@@ -887,6 +1070,10 @@ function applyLang(l){
   updateZoomInfo();
   updateTextFitNote();
   variations.relabel();
+  simple.label();
+  simple.sync(P);
+  // drawGuides caches on the language too
+  guidesKey = '';
   drawGuides();
 }
 langBtns.forEach(b => {
@@ -919,7 +1106,7 @@ const panel = document.getElementById('panel');
 const resizer = document.getElementById('resizer');
 try{
   const w = +localStorage.getItem('texlab-panelw');
-  if(w >= 280 && w <= 640) panel.style.width = w + 'px';
+  if(w >= 300 && w <= 640) panel.style.width = w + 'px';
 }catch{}
 resizer.addEventListener('pointerdown', e => {
   e.preventDefault();
@@ -927,7 +1114,7 @@ resizer.addEventListener('pointerdown', e => {
   resizer.classList.add('dragging');
   const startX = e.clientX, startW = panel.offsetWidth;
   const onMove = ev => {
-    const w = Math.max(280, Math.min(640, startW + (startX - ev.clientX)));
+    const w = Math.max(300, Math.min(640, startW + (startX - ev.clientX)));
     panel.style.width = w + 'px';
   };
   const onUp = ev => {
@@ -960,7 +1147,7 @@ if(fromURL && (Object.keys(fromURL.params).length || fromURL.ps)){
   restoring = true;
   presetGrid.build();
   presetGrid.setValue(currentPreset);
-  syncUI(P); updateSections(P);
+  syncUI(P); updateSections(P, true);
   onParamChange();
   restoring = false;
 } else {
@@ -969,8 +1156,10 @@ if(fromURL && (Object.keys(fromURL.params).length || fromURL.ps)){
   presetGrid.build();
   presetGrid.setValue(currentPreset);
   applyPreset(currentPreset);
+  updateSections(P, true);
   restoring = false;
 }
+applyMode(document.body.dataset.mode);
 applyLang(getLang());
 history.reset(snapshot());
 updateUndoButtons();

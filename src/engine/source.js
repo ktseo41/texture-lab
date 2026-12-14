@@ -3,6 +3,7 @@
 
 import { mulberry32, hex2rgb, vnoise } from './random.js';
 import { drawText, clearTextCache } from './text.js';
+import { isLockup } from './lockup.js';
 
 let uploadedImg = null;
 let uploadId = 0;
@@ -20,13 +21,16 @@ export function hasUploadedImage(){ return !!uploadedImg; }
 // bumped when webfonts finish loading so cached text renders with the real font
 let fontGen = 0;
 export function bumpFontGen(){ fontGen++; clearTextCache(); }
+export function getFontGen(){ return fontGen; }
+
+// every text param: the simple block's, the template's slots and its ink
+const TEXT_KEYS = P => Object.keys(P).filter(k => k.startsWith('text')).sort();
 
 export function sourceKey(P){
   // text params only matter while the text is drawn into the source; on top
   // it is an overlay, so moving it does not re-render the texture
   const txt = P.textOn && P.textPlace !== 'top'
-    ? [1, P.text, P.textSize, P.textX, P.textY, P.textColor, P.textAlpha, P.textCursor,
-       P.textFont, P.textAlign, P.textLine, P.textTrack, P.textWrap, fontGen]
+    ? [1, ...TEXT_KEYS(P).map(k => P[k]), fontGen]
     : [0];
   return [P.width, P.height, P._k, P.seed, P.srcMode, P.srcBg, P.srcC1, P.srcC2, P.srcC3,
     P.srcC4, P.srcC5, P.blobColors,
@@ -129,11 +133,30 @@ export function renderSource(P, srcCanvas, needData = false){
 
   // text — drawn last so contrast/posterize don't shift its color;
   // downstream halftone/grain screens it into the pattern
-  if(P.textPlace !== 'top' && P.textOn && P.text){
-    drawText(P, ctx, w, h);
+  if(P.textPlace !== 'top' && P.textOn && (P.text || isLockup(P))){
+    // a template's automatic ink follows the picture's brightness, measured
+    // before the text goes in
+    let lum;
+    if(isLockup(P) && P.textInkAuto) lum = srcCanvas._lum = sourceLum(srcCanvas);
+    drawText(P, ctx, w, h, lum);
     imgData = null;
   }
   return imgData;
+}
+
+// mean brightness (0..1) of a canvas, from a small downscaled copy
+const lumCv = document.createElement('canvas');
+export function sourceLum(cv){
+  if(!cv.width || !cv.height) return 0.5;
+  lumCv.width = 8; lumCv.height = 8;
+  const c = lumCv.getContext('2d', { willReadFrequently: true });
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(cv, 0, 0, 8, 8);
+  const d = c.getImageData(0, 0, 8, 8).data;
+  let s = 0;
+  for(let i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  return s / 64 / 255;
 }
 
 // rotate a 0..1 rgb color around the hue wheel (deg), keeping lightness and saturation

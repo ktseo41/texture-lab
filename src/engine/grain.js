@@ -3,7 +3,8 @@
 // Sizes follow P._k (output px per design px): grain blocks are grainSize
 // design px wide and hashed per block, speckles keep their design positions.
 
-import { hash3, mulberry32 } from './random.js';
+import { hash3, mulberry32, hex2rgb } from './random.js';
+import { risoInks } from './riso.js';
 
 // noise for one grain block (hx, hy) → 4 values in -0.5..0.5
 function fillBlock(n, i, hx, hy, seed){
@@ -101,9 +102,16 @@ export function drawSpeckles(P, ctx, w, h){
   const area = w * h / (k * k);        // counted in design px: same specks at any size
   const rng = mulberry32(P.seed * 733 + 19);
 
+  // a riso print strays in its own inks
+  const riso = P.htOn && P.printMode === 'riso';
+  const inks = riso ? risoInks(P) : null;
+  const darkInk = riso ? inks.reduce((a, c) => {
+    const l = x => hex2rgb(x).reduce((s, v) => s + v, 0);
+    return l(c) < l(a) ? c : a;
+  }) : P.kInk;
   if(P.fleck > 0){
     // tiny stray-ink flecks like plate noise
-    const cols = [P.cInk, P.mInk, P.yInk, '#ff2222', '#2266ff', '#22ddff'];
+    const cols = riso ? inks : [P.cInk, P.mInk, P.yInk, '#ff2222', '#2266ff', '#22ddff'];
     const count = Math.floor(area / 900 * P.fleck);
     for(let i=0; i<count; i++){
       const x = rng()*w, y = rng()*h;
@@ -121,7 +129,7 @@ export function drawSpeckles(P, ctx, w, h){
     for(let i=0; i<count; i++){
       const x = rng()*w, y = rng()*h;
       const r = (0.3 + rng()*rng()*1.4) * k;
-      ctx.fillStyle = rng() < 0.5 ? P.paper : P.kInk;
+      ctx.fillStyle = rng() < 0.5 ? P.paper : darkInk;
       ctx.globalAlpha = 0.35 + rng()*0.5;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, 6.2832);

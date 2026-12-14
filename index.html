@@ -11,8 +11,8 @@
 <!-- text layer serif (Korean + Latin); canvas text waits for it via document.fonts.load -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 </head>
-<body data-theme="brutal">
-<script>try{var th=localStorage.getItem('texlab-theme');if(th==='calm')document.body.dataset.theme=th;}catch(e){}</script>
+<body data-theme="brutal" data-mode="simple">
+<script>try{var th=localStorage.getItem('texlab-theme');if(th==='calm')document.body.dataset.theme=th;if(localStorage.getItem('texlab-mode')==='studio')document.body.dataset.mode='studio';}catch(e){}</script>
 
 <div id="stage">
   <canvas id="view"></canvas>
@@ -63,7 +63,45 @@
       </div>
     </div>
   </header>
+  <!-- simple / studio: two views of the same state. UI only (localStorage, never the URL) -->
+  <div id="modebar">
+    <div class="seg" id="modeSwitch" role="radiogroup" data-i18n-title="title.mode">
+      <button type="button" data-v="simple"><span data-i18n="mode.simple">간단</span></button><button type="button" data-v="studio"><span data-i18n="mode.studio">스튜디오</span></button>
+    </div>
+  </div>
 
+  <!-- simple mode: size, look, colors, text, image. Filled by ui/simple.js -->
+  <div id="simplePanel">
+    <section class="ssec" id="s-size">
+      <div class="shead"><span class="sidx">1</span><b data-i18n="s.size">크기</b><span class="smeta" id="sSizeMeta"></span></div>
+      <div id="sFormats" class="sfmts"></div>
+    </section>
+    <section class="ssec" id="s-look">
+      <div class="shead"><span class="sidx">2</span><b data-i18n="s.look">모양</b><span class="smeta" id="sLookMeta"></span></div>
+      <div id="sGridSlot"></div>
+      <div class="slookbar">
+        <button type="button" id="sShuffle" class="big accent" data-i18n-title="title.shuffle"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 3.2H3.4L8 8.8H10.6M1 8.8H3.4L8 3.2H10.6M9 1.6L10.8 3.2L9 4.8M9 7.2L10.8 8.8L9 10.4"/></svg><span data-i18n="s.shuffle">섞기</span></button>
+        <button type="button" id="sVar" class="big" data-i18n-title="title.varBtn"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1H4.4V4.4H1ZM7.6 1H11V4.4H7.6ZM1 7.6H4.4V11H1ZM7.6 7.6H11V11H7.6Z"/></svg><span data-i18n="s.var">변주 9칸</span></button>
+        <button type="button" id="sUndo" class="icon" data-i18n-title="title.undo" disabled><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.2L1.6 4.6L4 7M1.8 4.6H7.4A3 3 0 0 1 7.4 10.6H4.6"/></svg></button>
+        <button type="button" id="sRedo" class="icon" data-i18n-title="title.redo" disabled><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2.2L10.4 4.6L8 7M10.2 4.6H4.6A3 3 0 0 0 4.6 10.6H7.4"/></svg></button>
+      </div>
+    </section>
+    <section class="ssec" id="s-tune">
+      <div class="shead"><span class="sidx">3</span><b data-i18n="s.colors">색과 느낌</b><span class="smeta" id="sPalMeta"></span></div>
+      <div id="sPals" class="spals" role="radiogroup"></div>
+      <div id="sMacros" class="smacros"></div>
+    </section>
+    <details class="ssec sfold" id="s-text">
+      <summary class="shead"><span class="sidx">4</span><b data-i18n="s.text">글자</b><span class="smeta" id="sTextMeta"></span></summary>
+      <div class="sbody" id="sTextBody"></div>
+    </details>
+    <section class="ssec" id="s-image">
+      <div class="shead"><span class="sidx">5</span><b data-i18n="s.image">이미지</b><span class="smeta" data-i18n="s.imgHint"></span></div>
+      <div class="simg" id="sImage"></div>
+    </section>
+  </div>
+
+  <div id="studioPanel">
   <details open>
     <summary><span class="idx">01</span><span data-i18n="sec.canvas">크기</span></summary>
     <div class="grp fmtgrp">
@@ -75,7 +113,7 @@
   <details open>
     <summary><span class="idx">02</span><span data-i18n="sec.look">모양 고르기</span></summary>
     <div class="grp">
-      <div id="presetGrid" role="radiogroup"></div>
+      <div id="gridSlotStudio"><div id="presetGrid" role="radiogroup"></div></div>
       <div class="presetmeta">
         <span id="presetStatus"></span>
         <button type="button" id="savePreset" class="link" data-i18n-title="title.savePreset"><span data-i18n="presets.save">+ 지금 모양 저장</span></button>
@@ -91,7 +129,7 @@
     <div class="grp" id="g-look"></div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">03</span><span data-i18n="sec.source">소스 (베이스 이미지)</span></summary>
     <div class="grp" id="g-source"></div>
     <div class="grp">
@@ -103,7 +141,7 @@
     </div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">04</span><span data-i18n="sec.halftone">할프톤 스크린</span></summary>
     <div class="grp" id="g-halftone"></div>
     <div class="grp">
@@ -113,27 +151,27 @@
     </div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">05</span><span data-i18n="sec.glass">프랙탈 글래스</span></summary>
     <div class="grp" id="g-glass"></div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">06</span><span data-i18n="sec.grunge">그런지</span></summary>
     <div class="grp" id="g-grunge"></div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">07</span><span data-i18n="sec.grain">그레인</span></summary>
     <div class="grp" id="g-grain"></div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">08</span><span data-i18n="sec.text">텍스트</span></summary>
     <div class="grp" id="g-text"></div>
   </details>
 
-  <details open>
+  <details>
     <summary><span class="idx">09</span><span data-i18n="sec.shot">스크린샷</span></summary>
     <div class="grp">
       <div class="row">
@@ -153,6 +191,7 @@
     <button type="button" id="loadJson" class="link" data-i18n-title="title.loadJson"><span data-i18n="files.loadJson">JSON 열기</span></button>
     <input type="file" id="jsonFile" accept="application/json" hidden>
   </div>
+  </div>
 
   <footer id="statusbar">
     <span id="stat-size">1200×800</span>
@@ -166,9 +205,19 @@
     <div class="seg" id="exportScale" role="radiogroup" data-i18n-title="title.exportScale">
       <button type="button" data-v="1">×1</button><button type="button" data-v="2">×2</button><button type="button" data-v="3">×3</button><button type="button" data-v="4">×4</button>
     </div>
+    <!-- simple mode: two sizes, the output px under each -->
+    <div class="seg" id="sScale" role="radiogroup" data-i18n-title="title.exportScale">
+      <button type="button" data-v="1"><b></b><small></small></button><button type="button" data-v="print"><b></b><small></small></button>
+    </div>
     <span id="outSize"></span>
-    <button type="button" id="copyImg" data-i18n-title="title.copy">COPY</button>
+    <button type="button" id="copyImg" data-i18n-title="title.copy"><span data-i18n="export.copy">COPY</span></button>
     <button type="button" id="export" class="primary" data-i18n-title="title.export">PNG↓</button>
+    <button type="button" id="moreBtn" class="icon" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" data-i18n-title="title.more"><svg class="ico fill" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4.9H3.2V7.1H1ZM4.9 4.9H7.1V7.1H4.9ZM8.8 4.9H11V7.1H8.8Z"/></svg></button>
+    <div id="moreMenu" role="menu" hidden>
+      <button type="button" role="menuitem" data-act="share"><span data-i18n="files.link">링크 복사</span></button>
+      <button type="button" role="menuitem" data-act="saveJson"><span data-i18n="files.saveJson">JSON 저장</span></button>
+      <button type="button" role="menuitem" data-act="loadJson"><span data-i18n="files.loadJson">JSON 열기</span></button>
+    </div>
   </div>
 </div>
 
