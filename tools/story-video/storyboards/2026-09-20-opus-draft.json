@@ -1,0 +1,42 @@
+{
+  "start": "printGrunge",
+  "steps": [
+    ["hold", 0.9],
+    ["snap", "grunge"],
+
+    ["preset", "popGlitch", 0.7],
+    ["snap", "pop"],
+
+    ["preset", "fractalGlass", 0.8],
+    ["drag", "fgWidth", [10], 0.7],
+    ["snap", "glass"],
+    ["drag", "fgWidth", [88], 0.7],
+    ["drag", "fgRefract", [30, 250], 0.7],
+    ["snap", "warp"],
+
+    ["preset", "grainGradient", 0.6],
+    ["drag", "blobColors", [4], 0.6],
+    ["set", "srcC4", "#d8402a"],
+    ["drag", "blobCount", [8], 0.7],
+    ["drag", "blobSoft", [38, 62], 0.7],
+    ["snap", "grain"],
+
+    ["preset", "cleanCmyk", 0.6],
+    ["drag", "cell", [19], 0.85],
+    ["drag", "dotGain", [0.55], 0.75],
+    ["snap", "dots"],
+
+    ["set", "textOn", true],
+    ["type", "가나다"],
+    ["drag", "textSize", [15], 0.7],
+    ["drag", "cell", [9], 0.85],
+    ["snap", "hangul"],
+
+    ["export"]
+  ],
+  "ending": {
+    "tags": ["grunge", "pop", "glass", "grain", "warp", "dots", "hangul"],
+    "each": 0.5,
+    "last": 2.0
+  }
+}

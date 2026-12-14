@@ -1,0 +1,14 @@
+__pycache__/
+*.work/
+out/
+music-work/
+music-venv/
+# 곡 파일은 저장소에 넣지 않는다 (저작권)
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.opus
+drafts/
+out-*/
+*.mp4

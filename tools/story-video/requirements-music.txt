@@ -1,0 +1,7 @@
+# 음악 분석(music.py). 따로 가상환경을 두는 것을 권함:
+#   python3 -m venv music-venv && music-venv/bin/pip install -r requirements-music.txt
+# 2026-12-14 에 쓴 판: Python 3.11.2, librosa 0.11.0, numpy 2.4.6, scipy 1.17.1, soundfile 0.14.0, demucs 4.1.0, torch 2.15.0
+librosa>=0.10
+soundfile>=0.12
+scipy>=1.10
+demucs>=4.0

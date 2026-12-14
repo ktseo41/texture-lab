@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;background:#f6f4ef;font-family:"Pretendard Variable",sans-serif;color:#1d1d1f;overflow:hidden}
+.sb{display:flex;justify-content:space-between;padding:16px 28px 0;font-weight:600;font-size:16px}
+.sb i{display:inline-block;width:26px;height:12px;border:1.5px solid #1d1d1f;border-radius:4px;position:relative;vertical-align:-1px}
+.sb i:after{content:'';position:absolute;inset:1.5px;right:5px;background:#1d1d1f;border-radius:1.5px}
+.hd{padding:34px 24px 0}
+.hd small{font-size:15px;color:#8a867c;font-weight:600}
+.hd h1{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.card{margin:22px 20px 0;background:#fff;border-radius:22px;padding:20px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.ring{display:flex;align-items:center;gap:18px}
+.ring svg{flex:none}
+.ring b{font-size:28px;font-weight:800}
+.ring span{display:block;color:#8a867c;font-size:14px;font-weight:600;margin-top:2px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:18px;text-align:center;font-size:12px;color:#8a867c;font-weight:600}
+.week div i{display:block;width:30px;height:30px;border-radius:50%;margin:6px auto 0;background:#ece9e1}
+.week div i.on{background:#ff6b3d}
+.week div i.half{background:#ffc2a8}
+.list{margin:18px 20px 0}
+.it{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:16px 18px;margin-bottom:10px;font-size:17px;font-weight:600}
+.it .c{width:26px;height:26px;border-radius:50%;border:2px solid #d8d4ca;flex:none}
+.it.done .c{background:#ff6b3d;border-color:#ff6b3d;position:relative}
+.it.done .c:after{content:'';position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.it.done{color:#8a867c}
+.it em{margin-left:auto;font-style:normal;font-size:14px;color:#b0ab9f;font-weight:600}
+.tab{position:absolute;bottom:0;left:0;right:0;height:84px;background:#fff;display:flex;justify-content:space-around;padding-top:14px;border-top:1px solid #ece9e1}
+.tab div{width:26px;height:26px;border-radius:8px;background:#e3dfd6}
+.tab div.on{background:#1d1d1f}
+</style></head><body>
+<div class="sb"><span>9:41</span><span><i></i></span></div>
+<div class="hd"><small>12월 15일 월요일</small><h1>오늘의 습관</h1></div>
+<div class="card">
+ <div class="ring"><svg width="78" height="78" viewBox="0 0 78 78"><circle cx="39" cy="39" r="32" fill="none" stroke="#ece9e1" stroke-width="10"/><circle cx="39" cy="39" r="32" fill="none" stroke="#ff6b3d" stroke-width="10" stroke-linecap="round" stroke-dasharray="120.6 201" transform="rotate(-90 39 39)"/></svg>
+ <div><b>3 / 5</b><span>오늘 해낸 습관</span></div></div>
+ <div class="week"><div>월<i class="on"></i></div><div>화<i class="on"></i></div><div>수<i class="half"></i></div><div>목<i class="on"></i></div><div>금<i class="on"></i></div><div>토<i class="half"></i></div><div>일<i></i></div></div>
+</div>
+<div class="list">
+ <div class="it done"><span class="c"></span>물 2L 마시기<em>아침</em></div>
+ <div class="it done"><span class="c"></span>30분 걷기<em>점심</em></div>
+ <div class="it done"><span class="c"></span>책 20쪽 읽기<em>저녁</em></div>
+ <div class="it"><span class="c"></span>스트레칭 10분<em>저녁</em></div>
+ <div class="it"><span class="c"></span>11시 전에 자기<em>밤</em></div>
+</div>
+<div class="tab"><div class="on"></div><div></div><div></div><div></div></div>
+</body></html>

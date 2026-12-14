@@ -1,0 +1,289 @@
+{
+ "layout": "h",
+ "end": 29.333,
+ "beats": "../assets/lets-stay-together-beats.json",
+ "shot": "../assets/demo-app-screenshot.png",
+ "cards": {
+  "t0": {
+   "preset": "cleanCmyk",
+   "over": {
+    "textOn": true,
+    "text": "TEXTURE\nLAB",
+    "textColor": "#ffffff",
+    "textSize": 30,
+    "textPlace": "source",
+    "shape": "diamond",
+    "cell": 11
+   }
+  },
+  "t1": {
+   "preset": "popGlitch",
+   "over": {
+    "textOn": true,
+    "text": "TEXTURE\nLAB",
+    "textColor": "#ffffff",
+    "textSize": 30,
+    "textPlace": "source"
+   }
+  },
+  "t2": {
+   "preset": "fractalGlass",
+   "over": {
+    "textOn": true,
+    "text": "TEXTURE\nLAB",
+    "textColor": "#ffffff",
+    "textSize": 30,
+    "textPlace": "source",
+    "fgFrost": 2,
+    "fgRefract": 45,
+    "fgWidth": 70
+   }
+  },
+  "cap": {
+   "preset": "grainGradient",
+   "over": {
+    "textOn": true,
+    "text": "배경 텍스처를\n브라우저에서",
+    "textColor": "#111111",
+    "textSize": 13,
+    "textPlace": "source"
+   }
+  },
+  "res": {
+   "export": "fit",
+   "bg": [
+    38,
+    38,
+    38
+   ],
+   "margin": 0.06
+  },
+  "end": {
+   "live": {
+    "shotOn": false,
+    "text": "TEXTURE\nLAB",
+    "textSize": 30,
+    "textX": 50,
+    "textY": 44,
+    "textColor": "#ffffff",
+    "textPlace": "top",
+    "textFont": "heavy",
+    "textAlign": "left"
+   },
+   "plus": [
+    {
+     "over": {
+      "text": "ktseo41.github.io/texture-lab",
+      "textSize": 4.5,
+      "textFont": "mono",
+      "textY": 84
+     },
+     "box": [
+      0,
+      0.76,
+      1,
+      0.92
+     ]
+    }
+   ]
+  }
+ },
+ "events": [
+  {
+   "t": 0,
+   "op": "card",
+   "tag": "t0"
+  },
+  {
+   "t": "b0",
+   "op": "card",
+   "tag": "t1"
+  },
+  {
+   "t": "b1",
+   "op": "card",
+   "tag": "t2"
+  },
+  {
+   "t": "b2",
+   "op": "card",
+   "tag": "cap"
+  },
+  {
+   "t": "b4",
+   "op": "ui",
+   "js": "()=>{}"
+  },
+  {
+   "t": "b5",
+   "op": "tap",
+   "el": "tile:팝 글리치"
+  },
+  {
+   "t": "b6",
+   "op": "tap",
+   "el": "tile:프랙탈 글래스"
+  },
+  {
+   "t": "b7",
+   "op": "tap",
+   "el": "tile:빛 곡선",
+   "ring": false
+  },
+  {
+   "t": "b8",
+   "op": "tap",
+   "el": "tile:클린 CMYK",
+   "ring": false
+  },
+  {
+   "t": "b9",
+   "op": "tap",
+   "el": "tile:그레인 그라디언트",
+   "ring": false
+  },
+  {
+   "t": "b10",
+   "op": "tap",
+   "el": "tile:색 번짐"
+  },
+  {
+   "t": "b12",
+   "op": "tap",
+   "el": "fmt:1:1"
+  },
+  {
+   "t": "b13",
+   "op": "tap",
+   "el": "fmt:4:5"
+  },
+  {
+   "t": "b14",
+   "op": "tap",
+   "el": "fmt:9:16"
+  },
+  {
+   "t": "b15",
+   "op": "tap",
+   "el": "fmt:A4·A3"
+  },
+  {
+   "t": "b16",
+   "op": "tap",
+   "el": "#varBtn",
+   "seed": 1
+  },
+  {
+   "t": "b18",
+   "op": "tap",
+   "el": "#varMode [data-v=shake]",
+   "seed": 2
+  },
+  {
+   "t": "b20",
+   "op": "tap",
+   "el": "#varMode [data-v=colors]",
+   "seed": 1
+  },
+  {
+   "t": "b22",
+   "op": "tap",
+   "el": "vtile:8"
+  },
+  {
+   "t": "b24-0.14",
+   "op": "scroll",
+   "to": "head:g-text",
+   "at": 20,
+   "dur": 0.45
+  },
+  {
+   "t": "b24",
+   "op": "tap",
+   "el": "head:g-text"
+  },
+  {
+   "t": "b25",
+   "op": "type",
+   "k": "text",
+   "text": "새 앱 출시",
+   "per": 3
+  },
+  {
+   "t": "b27-0.14",
+   "op": "scroll",
+   "to": "row:textY",
+   "at": 30,
+   "dur": 0.35
+  },
+  {
+   "t": "b27",
+   "op": "tap",
+   "el": "row:textColor",
+   "js": "()=>__set('textColor','#ffffff')"
+  },
+  {
+   "t": "b29",
+   "op": "drag",
+   "what": "text",
+   "to": [
+    50,
+    13
+   ],
+   "dur": 0.4
+  },
+  {
+   "t": "b30-0.14",
+   "op": "scroll",
+   "to": "#shotFile",
+   "at": 120,
+   "dur": 0.35
+  },
+  {
+   "t": "b30",
+   "op": "file",
+   "el": "#shotFile"
+  },
+  {
+   "t": "b31+0.1",
+   "op": "drag",
+   "what": "shot",
+   "to": [
+    50,
+    60
+   ],
+   "dur": 0.35
+  },
+  {
+   "t": "b32-0.14",
+   "op": "scroll",
+   "to": 0,
+   "dur": 0.3
+  },
+  {
+   "t": "b32",
+   "op": "tap",
+   "el": "#themeSwitch [data-v=calm]"
+  },
+  {
+   "t": "b35",
+   "op": "tap",
+   "el": "#exportScale [data-v=\"4\"]"
+  },
+  {
+   "t": "b36",
+   "op": "export",
+   "hold": 1.0
+  },
+  {
+   "t": "b38",
+   "op": "card",
+   "tag": "res"
+  },
+  {
+   "t": "b40",
+   "op": "card",
+   "tag": "end"
+  }
+ ]
+}

@@ -1,0 +1,344 @@
+{
+ "start": "popGlitch",
+ "steps": [
+  [
+   "hold",
+   1.5
+  ],
+  [
+   "snap",
+   "pop"
+  ],
+  [
+   "preset",
+   "printGrunge",
+   1.0
+  ],
+  [
+   "preset",
+   "newsprint",
+   0.7
+  ],
+  [
+   "snap",
+   "news"
+  ],
+  [
+   "preset",
+   "fractalGlass",
+   0.8
+  ],
+  [
+   "drag",
+   "fgWidth",
+   [
+    90,
+    12,
+    44
+   ],
+   0.8
+  ],
+  [
+   "drag",
+   "fgRefract",
+   [
+    245,
+    40,
+    170
+   ],
+   0.8
+  ],
+  [
+   "snap",
+   "glass"
+  ],
+  [
+   "preset",
+   "grainGradient",
+   0.7
+  ],
+  [
+   "drag",
+   "blobColors",
+   [
+    4
+   ],
+   0.5
+  ],
+  [
+   "set",
+   "srcC4",
+   "#e0452f"
+  ],
+  [
+   "drag",
+   "blobCount",
+   [
+    11
+   ],
+   0.9
+  ],
+  [
+   "drag",
+   "blobSoft",
+   [
+    50,
+    75
+   ],
+   0.7
+  ],
+  [
+   "seed",
+   [
+    1234,
+    4242
+   ],
+   0.6
+  ],
+  [
+   "snap",
+   "grain2"
+  ],
+  [
+   "seed",
+   [
+    101,
+    9001
+   ],
+   0.6
+  ],
+  [
+   "snap",
+   "grain"
+  ],
+  [
+   "preset",
+   "cleanCmyk",
+   0.6
+  ],
+  [
+   "cut",
+   "cell",
+   19,
+   0.5
+  ],
+  [
+   "cut",
+   "shape",
+   "diamond",
+   0.5
+  ],
+  [
+   "snap",
+   "bigdots"
+  ],
+  [
+   "cut",
+   "textOn",
+   true,
+   0.5
+  ],
+  [
+   "cut",
+   "textColor",
+   "#ffffff",
+   0.45
+  ],
+  [
+   "cut",
+   "textSize",
+   11,
+   0.5
+  ],
+  [
+   "cut",
+   "cell",
+   6,
+   0.6
+  ],
+  [
+   "snap",
+   "final"
+  ],
+  [
+   "zoom",
+   1.0
+  ],
+  [
+   "export"
+  ],
+  [
+   "card",
+   "t0",
+   "popGlitch",
+   {
+    "textOn": true,
+    "text": "T",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t1",
+   "grainGradient",
+   {
+    "textOn": true,
+    "text": "TE",
+    "textSize": 11,
+    "textColor": "#111111"
+   }
+  ],
+  [
+   "card",
+   "t2",
+   "fractalGlass",
+   {
+    "fgFrost": 2,
+    "fgRefract": 60,
+    "textOn": true,
+    "text": "TEX",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t3",
+   "printGrunge",
+   {
+    "textOn": true,
+    "text": "TEXT",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t4",
+   "cleanCmyk",
+   {
+    "shape": "diamond",
+    "cell": 11,
+    "textOn": true,
+    "text": "TEXTU",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t5",
+   "newsprint",
+   {
+    "textOn": true,
+    "text": "TEXTUR",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t6",
+   "grainGradient",
+   {
+    "blobColors": 4,
+    "srcC4": "#e0452f",
+    "blobCount": 11,
+    "blobSoft": 75,
+    "textOn": true,
+    "text": "TEXTURE",
+    "textSize": 11,
+    "textColor": "#111111"
+   }
+  ],
+  [
+   "card",
+   "t7",
+   "fractalGlass",
+   {
+    "fgFrost": 3,
+    "fgRefract": 100,
+    "fgWidth": 50,
+    "textOn": true,
+    "text": "TEXTURE\nL",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t8",
+   "popGlitch",
+   {
+    "textOn": true,
+    "text": "TEXTURE\nLA",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ],
+  [
+   "card",
+   "t9",
+   "cleanCmyk",
+   {
+    "shape": "diamond",
+    "cell": 6,
+    "textOn": true,
+    "text": "TEXTURE\nLAB",
+    "textSize": 11,
+    "textColor": "#ffffff"
+   }
+  ]
+ ],
+ "ending": {
+  "tags": [
+   "pop",
+   "glass",
+   "grain",
+   "final",
+   [
+    "t0",
+    0.3
+   ],
+   [
+    "t1",
+    0.3
+   ],
+   [
+    "t2",
+    0.3
+   ],
+   [
+    "t3",
+    0.3
+   ],
+   [
+    "t4",
+    0.3
+   ],
+   [
+    "t5",
+    0.3
+   ],
+   [
+    "t6",
+    0.3
+   ],
+   [
+    "t7",
+    0.3
+   ],
+   [
+    "t8",
+    0.3
+   ],
+   [
+    "t9",
+    0.3
+   ]
+  ],
+  "each": 0.5,
+  "last": 2.5
+ }
+}
