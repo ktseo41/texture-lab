@@ -305,6 +305,8 @@ body[data-theme="calm"] #stageTools button{
 }
 body[data-theme="calm"] #stageTools button:hover{ color:var(--text); }
 body[data-theme="calm"] #stageTools button.on{ color:var(--text); border-color:var(--accent); }
+body[data-theme="calm"] #guidePick{ background-color:rgba(28,28,28,.82); border:1px solid var(--accent); color:var(--text); border-radius:6px; backdrop-filter:blur(6px); }
+body[data-theme="brutal"] #guidePick{ background-color:#111; color:var(--accent); }
 body[data-theme="calm"] #busy{ color:var(--faint); }
 body[data-theme="calm"] #toast{ border-radius:8px; font-family:var(--font); box-shadow:0 8px 24px rgba(0,0,0,.4); }
 body[data-theme="calm"] #zoomInfo{ border-radius:6px; }

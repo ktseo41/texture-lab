@@ -2,7 +2,7 @@ import './styles/base.css';
 import './styles/themes.css';
 
 import { DEFAULTS, PRESETS, CONTENT_KEYS } from './state/params.js';
-import { FORMATS, EXPORT_SCALES, MAX_SIDE, MAX_AREA, guideKind } from './state/formats.js';
+import { FORMATS, EXPORT_SCALES, MAX_SIDE, MAX_AREA, guideKind, SAFE_ZONES } from './state/formats.js';
 import { readURL, scheduleURLUpdate, shareURL } from './state/url.js';
 import { exportPresetJSON, importPresetJSON } from './state/presetIO.js';
 import { render, renderExport } from './engine/pipeline.js';
@@ -130,6 +130,7 @@ const overlay = document.getElementById('overlay');
 const guidesSvg = document.getElementById('guides');
 const hoverBox = document.getElementById('hoverBox');
 const guidesBtn = document.getElementById('guidesBtn');
+const guidePick = document.getElementById('guidePick');
 let showGuides = false;
 try{ showGuides = localStorage.getItem('texlab-guides') === '1'; }catch{}
 let hoverTarget = null;   // 'text' | 'shot' | null
@@ -143,10 +144,35 @@ function svgEl(tag, attrs, text){
 }
 
 let guidesKey = '';
+// the place picked per kind of size (9:16, feed, ...), remembered in this browser
+const pickedPlace = kind => { try{ return localStorage.getItem('texlab-guide-' + kind) || ''; }catch{ return ''; } };
+function placesFor(kind){ return SAFE_ZONES[kind] || []; }
+function currentPlace(kind){
+  const list = placesFor(kind), id = pickedPlace(kind);
+  if(id === 'none') return null;
+  return list.find(p => p.id === id) || list[0] || null;
+}
+// fill the picker with the places that fit the current size
+function syncGuidePick(){
+  const kind = guideKind(P.width, P.height), list = placesFor(kind);
+  guidePick.hidden = !showGuides || !list.length;
+  if(guidePick.hidden) return;
+  const cur = currentPlace(kind);
+  guidePick.replaceChildren(...list.map(p => new Option(t('p.' + p.id), p.id)), new Option(t('guide.none'), 'none'));
+  guidePick.value = cur ? cur.id : 'none';
+}
+guidePick.addEventListener('change', () => {
+  try{ localStorage.setItem('texlab-guide-' + guideKind(P.width, P.height), guidePick.value); }catch{}
+  guidesKey = '';
+  drawGuides();
+});
+
 function drawGuides(cw = view.clientWidth){
-  const key = (!showGuides || !cw) ? 'off' : `${P.width}x${P.height}|${cw}|${getLang()}`;
+  const kind = guideKind(P.width, P.height);
+  const key = (!showGuides || !cw) ? 'off' : `${P.width}x${P.height}|${cw}|${getLang()}|${pickedPlace(kind)}`;
   if(key === guidesKey) return;
   guidesKey = key;
+  syncGuidePick();
   guidesSvg.replaceChildren();
   guidesSvg.style.display = showGuides && cw ? '' : 'none';
   if(!showGuides || !cw) return;
@@ -159,7 +185,7 @@ function drawGuides(cw = view.clientWidth){
     guidesSvg.append(svgEl('line', { x1, y1, x2, y2, class: dash ? 'g-line dash' : 'g-line' }));
   };
   const rect = (x, y, w, h, cls) => guidesSvg.append(svgEl('rect', { x, y, width: w, height: h, class: cls }));
-  // labels shrink (down to 8 screen px) so they stay inside the canvas on a phone
+  // labels shrink (down to 8 screen px) so they stay inside their box on a phone
   const label = (x, y, txt, maxW = W - 2 * x) => {
     const el = svgEl('text', {
       x, y, 'font-size': 11 * u, 'text-anchor': 'start', class: 'g-label',
@@ -173,25 +199,32 @@ function drawGuides(cw = view.clientWidth){
   for(const f of [1 / 3, 2 / 3]){ line(W * f, 0, W * f, H, true); line(0, H * f, W, H * f, true); }
   line(W / 2, 0, W / 2, H); line(0, H / 2, W, H / 2);
 
-  const kind = guideKind(W, H);
+  const place = currentPlace(kind);
+  if(!place) return;
   const pad = 8 * u;
-  if(kind === 'story'){
-    // the story UI covers about 250 px at the top and 340 px at the bottom of 1920
-    const top = H * 250 / 1920, bot = H * 340 / 1920;
-    rect(0, 0, W, top, 'g-zone');
-    rect(0, H - bot, W, bot, 'g-zone');
-    label(pad, top - pad, t('guide.storyTop'));
-    label(pad, H - bot + pad + 11 * u, t('guide.storyBottom'));
-  } else if(kind === 'feed'){
-    // profile grids show posts cropped to 3:4, centered
-    const cw = Math.min(W, H * 3 / 4), ch = Math.min(H, W * 4 / 3);
-    const x = (W - cw) / 2, y = (H - ch) / 2;
-    rect(x, y, cw, ch, 'g-frame');
-    label(x + pad, y + pad + 11 * u, t('guide.grid34'));
-  } else if(kind === 'poster'){
-    const m = Math.min(W, H) * 0.05;
+  for(const z of place.zones || []){
+    const x = z.x * W, y = z.y * H, w = z.w * W, h = z.h * H;
+    rect(x, y, w, h, 'g-zone');
+    if(!z.label) continue;
+    // a band at the top is labelled along its lower edge, any other zone along its upper edge
+    const ly = z.y === 0 ? y + h - pad : y + pad + 11 * u;
+    label(x + pad, ly, t(z.label), w - 2 * pad);
+  }
+  if(place.crop){
+    // the window a feed or grid shows, centered
+    const r = place.crop.r;
+    const cw2 = Math.min(W, H * r), ch = Math.min(H, W / r);
+    const x = (W - cw2) / 2, y = (H - ch) / 2;
+    // shade what gets cut off, then outline what stays
+    if(y > 0){ rect(0, 0, W, y, 'g-zone'); rect(0, H - y, W, y, 'g-zone'); }
+    if(x > 0){ rect(0, 0, x, H, 'g-zone'); rect(W - x, 0, x, H, 'g-zone'); }
+    rect(x, y, cw2, ch, 'g-frame');
+    label(x + pad, y + pad + 11 * u, t(place.crop.label), cw2 - 2 * pad);
+  }
+  if(place.margin){
+    const m = Math.min(W, H) * place.margin;
     rect(m, m, W - 2 * m, H - 2 * m, 'g-frame');
-    label(m + pad, m + pad + 11 * u, t('guide.margin') + ' 5%');
+    label(m + pad, m + pad + 11 * u, t('guide.margin') + ' ' + Math.round(place.margin * 100) + '%');
   }
 }
 
@@ -225,6 +258,7 @@ function placeOverlay(){
 function setGuides(on){
   showGuides = on;
   guidesBtn.classList.toggle('on', on);
+  guidesKey = '';
   try{ localStorage.setItem('texlab-guides', on ? '1' : '0'); }catch{}
   placeOverlay();
 }

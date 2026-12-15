@@ -56,6 +56,12 @@ body{
 #stageTools button{ padding:5px 12px; font-size:11px; letter-spacing:.06em; min-height:var(--hdr); }
 #guidesBtn{ display:inline-flex; align-items:center; gap:6px; }
 #guidesBtn .ico{ height:13px; width:13px; margin:0; }
+#guidePick{
+  min-height:var(--hdr); max-width:46vw; padding:0 26px 0 10px; font:600 12px var(--font);
+  color:inherit; background:var(--btn-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center / 10px 6px;
+  border:var(--btn-border, 1px solid currentColor); appearance:none; -webkit-appearance:none; cursor:pointer;
+}
+#guidePick[hidden]{ display:none; }
 
 /* ---------- resizer ---------- */
 #resizer{
