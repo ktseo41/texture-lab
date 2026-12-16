@@ -1,0 +1,736 @@
+{
+ "size": [
+  1920,
+  1080
+ ],
+ "end": 29.333,
+ "beats": "../assets/lets-stay-together-beats.json",
+ "accents": "../assets/lets-stay-together-accents.json",
+ "on": 2,
+ "weave": 0,
+ "crf": 17,
+ "ground": "#2e2a26",
+ "stage": [
+  80,
+  24,
+  1840,
+  1056
+ ],
+ "looks": {
+  "dot": {
+   "preset": "bigDots",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "textOn": false,
+    "figKind": "disc",
+    "figWander": 0,
+    "figX": 48.16,
+    "figY": 54.912,
+    "figSize": 2
+   }
+  },
+  "gig": {
+   "preset": "overprint",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 84.66,
+    "figY": 67.786,
+    "figSize": 96.765
+   }
+  },
+  "lecture": {
+   "preset": "bigDisc",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 62.726,
+    "figY": 41.78,
+    "figSize": 75.472
+   }
+  },
+  "expo": {
+   "preset": "bigDots",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figKind": "rings",
+    "figCount": 5,
+    "figColors": 2,
+    "figWander": 0,
+    "figX": 55.884,
+    "figY": 35.462,
+    "figSize": 48.739,
+    "figAngle": 0,
+    "seed": 8,
+    "srcBg": "#ffffff",
+    "srcC1": "#5effff",
+    "srcC2": "#ff00ff",
+    "cell": 9,
+    "dotMax": 1.38,
+    "sizeJitter": 0.1,
+    "roughness": 0.3,
+    "cOn": true,
+    "mOn": true,
+    "cInk": "#1f4fb0",
+    "cAng": 45,
+    "mInk": "#ff48b0",
+    "mAng": 15,
+    "paper": "#efe6d2",
+    "grainAmt": 0.08,
+    "grainChroma": 0.04,
+    "textPlace": "top",
+    "textLayout": "band",
+    "textFont": "condensed",
+    "text": "BUSAN 2027",
+    "textTop": "Pacific Print Triennial",
+    "textTopR": "May 14–June 20",
+    "textSub": "Paper, Ink & Press",
+    "textBody": "",
+    "textFoot": "Harbor Hall 1–3",
+    "textFootR": "Daily 10:00–19:00",
+    "textColor": "#1c1916",
+    "textAccentOn": true,
+    "textAccent": "#1f4fb0"
+   }
+  },
+  "film": {
+   "preset": "speedBars",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 53.626,
+    "figY": 34.186,
+    "figSize": 47.748,
+    "figAngle": -1.409
+   }
+  },
+  "record": {
+   "preset": "bigDisc",
+   "w": 1080,
+   "h": 1080,
+   "over": {
+    "figKind": "rings",
+    "figCount": 7,
+    "figColors": 2,
+    "figSize": 88,
+    "figX": 50,
+    "figY": 50,
+    "figWander": 0,
+    "srcC1": "#ff6c2f",
+    "srcC2": "#1d1b1a",
+    "srcBg": "#f1e8d6",
+    "risoInk1": "#ff6c2f",
+    "risoInk2": "#1d1b1a",
+    "textLayout": "masthead",
+    "text": "Half Past\nTen",
+    "textTop": "Cedar Sound  CS–019",
+    "textTopR": "Stereo",
+    "textSub": "Marcus Bell & the Four Winds",
+    "textBody": "",
+    "textFoot": "Side A & B · 33⅓ rpm",
+    "textFootR": "Recorded 1971",
+    "textColor": "#1d1b1a"
+   }
+  },
+  "zine": {
+   "preset": "risoSwiss",
+   "w": 1240,
+   "h": 1754,
+   "over": {
+    "textLayout": "masthead",
+    "text": "골목통신",
+    "textTop": "",
+    "textTopR": "",
+    "textSub": "Issue 07 · 2026 Winter",
+    "textFoot": "을지로와 망원동 사이",
+    "textBody": "인쇄소 기계 소리 채집기\n겨울 시장 국밥집 네 곳\n헌책방에서 건진 1984년 지도",
+    "textFootR": "Riso 2도 · 9,000원"
+   }
+  },
+  "invite": {
+   "preset": "bigDisc",
+   "w": 1000,
+   "h": 1400,
+   "over": {
+    "figKind": "disc",
+    "figColors": 2,
+    "figWander": 0,
+    "figX": 57.012,
+    "figY": 32.979,
+    "figSize": 58.965,
+    "figAngle": -1.549,
+    "seed": 5,
+    "srcC1": "#ff48b0",
+    "srcC2": "#0078bf",
+    "risoInk1": "#ff48b0",
+    "risoInk2": "#0078bf",
+    "risoCount": 3,
+    "risoInk3": "#1d1b1a",
+    "textLayout": "swiss",
+    "textFont": "grotesk",
+    "text": "민재와\n지우",
+    "textTop": "결혼식에 초대합니다",
+    "textTopR": "2027. 05. 15",
+    "textSub": "오래 나란히 걷기로 했습니다",
+    "textBody": "2027년 5월 15일 토요일 오후 1시\n서촌 작은 마당집\n식사 후 오후 3시까지 함께합니다",
+    "textFoot": "화환은 정중히 사양합니다",
+    "textFootR": "서울 종로구 옥인동",
+    "textColor": "#1d1b1a"
+   }
+  },
+  "wallType": {
+   "preset": "bigDots",
+   "w": 1080,
+   "h": 1920,
+   "over": {
+    "textOn": false,
+    "text": "SLOW\nPRINT",
+    "figY": 50,
+    "figSize": 150,
+    "figWander": 0
+   }
+  },
+  "wallRings": {
+   "preset": "bigDisc",
+   "w": 1080,
+   "h": 1920,
+   "over": {
+    "textOn": false,
+    "figKind": "rings",
+    "figCount": 6,
+    "figColors": 2,
+    "srcC2": "#1d1b1a",
+    "risoInk2": "#1d1b1a"
+   }
+  },
+  "wallBars": {
+   "preset": "speedBars",
+   "w": 1080,
+   "h": 1920,
+   "over": {
+    "textOn": false,
+    "figY": 50,
+    "figSize": 70,
+    "srcBg": "#f1e8d6"
+   }
+  },
+  "wallDisc": {
+   "preset": "overprint",
+   "w": 1080,
+   "h": 1920,
+   "over": {
+    "textOn": false,
+    "figColors": 2,
+    "srcC2": "#ff48b0",
+    "figX": 50,
+    "figY": 52,
+    "figSize": 80
+   }
+  },
+  "end": {
+   "preset": "bigDots",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 48.16,
+    "figY": 54.912,
+    "figSize": 184.293,
+    "figAngle": -94.643
+   }
+  }
+ },
+ "shots": [
+  {
+   "t": 0,
+   "name": "망점 하나",
+   "look": "dot",
+   "keys": [
+    {
+     "t": 0,
+     "set": {
+      "figSize": 2,
+      "figX": 48.16,
+      "figY": 54.912
+     }
+    },
+    {
+     "t": "b0-0.0333",
+     "set": {
+      "figSize": 96.765,
+      "figX": 84.66,
+      "figY": 67.786
+     },
+     "ease": "in"
+    }
+   ]
+  },
+  {
+   "t": "b0",
+   "name": "공연 포스터: 파란 판",
+   "look": "gig",
+   "keys": [
+    {
+     "t": "b0",
+     "set": {
+      "textOn": false,
+      "misreg": 4
+     }
+    },
+    {
+     "t": "o1.324",
+     "set": {
+      "textOn": true,
+      "misreg": 70
+     },
+     "mark": "분홍 판(제목)이 찍히며 파란 판이 밀림"
+    },
+    {
+     "t": "b2",
+     "set": {
+      "misreg": 4
+     },
+     "mark": "판이 맞음"
+    },
+    {
+     "t": "o2.566",
+     "set": {
+      "figX": 84.66,
+      "figY": 67.786,
+      "figSize": 96.765
+     }
+    },
+    {
+     "t": "b4-0.0333",
+     "set": {
+      "figX": 62.726,
+      "figY": 41.78,
+      "figSize": 75.472
+     },
+     "ease": "inout"
+    }
+   ]
+  },
+  {
+   "t": "b4",
+   "name": "강연 포스터: 같은 자리 주황 원",
+   "look": "lecture",
+   "keys": [
+    {
+     "t": "b4",
+     "set": {
+      "textOn": false,
+      "misreg": 60
+     }
+    },
+    {
+     "t": "o3.791",
+     "set": {
+      "textOn": true
+     },
+     "mark": "검정 판 어긋나게"
+    },
+    {
+     "t": "o4.441",
+     "set": {
+      "misreg": 2.5
+     },
+     "mark": "판이 맞음"
+    },
+    {
+     "t": "o5.375",
+     "set": {
+      "figX": 55.884,
+      "figY": 35.462,
+      "figSize": 48.739
+     },
+     "mark": "원이 동심원 자리로 뜀"
+    }
+   ]
+  },
+  {
+   "t": "b8",
+   "name": "전시 포스터: 원에서 동심원",
+   "look": "expo",
+   "keys": [
+    {
+     "t": "b8",
+     "set": {
+      "textOn": false
+     }
+    },
+    {
+     "t": "o6.879",
+     "set": {
+      "textOn": true
+     },
+     "mark": "글자 판"
+    },
+    {
+     "t": "o7.477",
+     "set": {
+      "figX": 55.884,
+      "figY": 35.462,
+      "figSize": 48.739,
+      "figCount": 5
+     }
+    },
+    {
+     "t": "b12-0.0333",
+     "set": {
+      "figY": 444.4,
+      "figSize": 1073.3,
+      "figCount": 70,
+      "figX": 53.626
+     },
+     "ease": "in"
+    }
+   ]
+  },
+  {
+   "t": "b12",
+   "name": "상영회 포스터: 줄무늬 한 색씩",
+   "look": "film",
+   "keys": [
+    {
+     "t": "b12",
+     "set": {
+      "textOn": false,
+      "srcC2": "#f08a24",
+      "srcC3": "#f08a24"
+     }
+    },
+    {
+     "t": "o8.673",
+     "set": {
+      "srcC2": "#d8402a"
+     },
+     "mark": "빨강 판"
+    },
+    {
+     "t": "o9.300",
+     "set": {
+      "srcC3": "#f2c84b",
+      "textOn": true
+     },
+     "mark": "노랑 판 + 글자"
+    },
+    {
+     "t": "o9.625",
+     "set": {
+      "figWander": 0.9,
+      "seed": 31
+     },
+     "mark": "채움 1: 시드 넘김"
+    },
+    {
+     "t": "o9.961",
+     "set": {
+      "seed": 44
+     },
+     "mark": "채움 2: 시드 넘김"
+    },
+    {
+     "t": "o10.246",
+     "set": {
+      "seed": 57
+     },
+     "mark": "채움 3: 시드 넘김"
+    }
+   ]
+  },
+  {
+   "t": "o10.553",
+   "name": "음반 표지",
+   "look": "record",
+   "keys": [
+    {
+     "t": "o10.553",
+     "set": {
+      "textOn": false,
+      "figSize": 70
+     }
+    },
+    {
+     "t": "o11.773",
+     "set": {
+      "textOn": true
+     },
+     "mark": "글자 판"
+    },
+    {
+     "t": "b20-0.0333",
+     "set": {
+      "figSize": 88
+     },
+     "ease": "out"
+    }
+   ]
+  },
+  {
+   "t": "b20",
+   "name": "진 표지: 분홍 판 다음 남색 판",
+   "look": "zine",
+   "keys": [
+    {
+     "t": "b20",
+     "set": {
+      "srcC2": "#f4efe4",
+      "textColor": "#f4efe4",
+      "textGuard": "off",
+      "misreg": 50
+     }
+    },
+    {
+     "t": "o13.560",
+     "set": {
+      "srcC2": "#3d5588",
+      "textColor": "#3d5588",
+      "textGuard": "contrast"
+     },
+     "mark": "남색 판 어긋나게"
+    },
+    {
+     "t": "o13.874",
+     "set": {
+      "misreg": 5
+     },
+     "mark": "판이 맞음 (\"I'm so in love\")"
+    }
+   ]
+  },
+  {
+   "t": "b24",
+   "name": "청첩장: 두 원이 겹침",
+   "look": "invite",
+   "keys": [
+    {
+     "t": "b24",
+     "set": {
+      "figAngle": -70
+     }
+    },
+    {
+     "t": "b27",
+     "set": {
+      "figAngle": -1.549
+     },
+     "ease": "out"
+    }
+   ]
+  },
+  {
+   "t": "o17.757",
+   "name": "폰 배경 1",
+   "look": "wallType",
+   "radius": 0.11
+  },
+  {
+   "t": "o18.344",
+   "name": "폰 배경 2",
+   "look": "wallRings",
+   "radius": 0.11
+  },
+  {
+   "t": "o18.947",
+   "name": "폰 배경 3 (\"Whatever\")",
+   "look": "wallBars",
+   "radius": 0.11
+  },
+  {
+   "t": "o19.540",
+   "name": "폰 배경 4",
+   "look": "wallDisc",
+   "radius": 0.11
+  },
+  {
+   "t": "o20.138",
+   "name": "넘기기: gig",
+   "look": "gig",
+   "keys": [
+    {
+     "t": "o20.138",
+     "set": {
+      "seed": 9,
+      "figWander": 0.9,
+      "srcC1": "#00a95c",
+      "risoInk2": "#00a95c",
+      "textColor": "#00a95c",
+      "textGuard": "off"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o20.730",
+   "name": "넘기기: lecture",
+   "look": "lecture",
+   "keys": [
+    {
+     "t": "o20.730",
+     "set": {
+      "seed": 8,
+      "figWander": 0.9,
+      "srcC1": "#0078bf",
+      "risoInk1": "#0078bf"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o21.357",
+   "name": "넘기기: expo",
+   "look": "expo",
+   "keys": [
+    {
+     "t": "o21.357",
+     "set": {
+      "seed": 3,
+      "figWander": 0.9,
+      "cInk": "#1d1b1a",
+      "mInk": "#ff48b0",
+      "textAccent": "#1d1b1a"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o21.943",
+   "name": "넘기기: film",
+   "look": "film",
+   "keys": [
+    {
+     "t": "o21.943",
+     "set": {
+      "seed": 21,
+      "figWander": 0.9,
+      "srcBg": "#1d2a4a",
+      "srcC1": "#f2c84b",
+      "srcC2": "#ff48b0",
+      "srcC3": "#f1e6d0"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o22.547",
+   "name": "넘기기: record",
+   "look": "record",
+   "keys": [
+    {
+     "t": "o22.547",
+     "set": {
+      "seed": 4,
+      "figCount": 5,
+      "srcC1": "#ff48b0",
+      "risoInk1": "#ff48b0",
+      "srcC2": "#0078bf",
+      "risoInk2": "#0078bf",
+      "textColor": "#0078bf"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o23.133",
+   "name": "넘기기: zine",
+   "look": "zine",
+   "keys": [
+    {
+     "t": "o23.133",
+     "set": {
+      "seed": 33,
+      "srcC1": "#ff6c2f",
+      "risoInk1": "#ff6c2f",
+      "textAccent": "#ff6c2f"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o23.429",
+   "name": "넘기기: invite",
+   "look": "invite",
+   "keys": [
+    {
+     "t": "o23.429",
+     "set": {
+      "seed": 12,
+      "figWander": 0.7,
+      "srcC1": "#ff6c2f",
+      "risoInk1": "#ff6c2f",
+      "srcC2": "#00a95c",
+      "risoInk2": "#00a95c"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o24.340",
+   "name": "넘기기: gig",
+   "look": "gig",
+   "keys": [
+    {
+     "t": "o24.340",
+     "set": {
+      "seed": 15,
+      "figWander": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "t": "b40",
+   "name": "끝 카드",
+   "look": "end",
+   "keys": [
+    {
+     "t": "b40",
+     "set": {
+      "textOn": false
+     }
+    },
+    {
+     "t": "o25.542",
+     "set": {
+      "textOn": true
+     },
+     "mark": "글자 판"
+    },
+    {
+     "t": "b46",
+     "set": {
+      "figSize": 184.293
+     }
+    },
+    {
+     "t": 29.167,
+     "set": {
+      "figSize": 4
+     },
+     "ease": "in"
+    },
+    {
+     "t": "o29.147",
+     "set": {
+      "textOn": false
+     },
+     "mark": "글자 판이 걷힘"
+    },
+    {
+     "t": 29.2,
+     "set": {
+      "figKind": "disc",
+      "figSize": 2,
+      "figAngle": 0
+     }
+    }
+   ]
+  }
+ ]
+}

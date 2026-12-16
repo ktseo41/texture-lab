@@ -1,0 +1,691 @@
+{
+ "size": [
+  1920,
+  1080
+ ],
+ "end": 29.333,
+ "beats": "../assets/lets-stay-together-beats.json",
+ "accents": "../assets/lets-stay-together-accents.json",
+ "on": 2,
+ "weave": 0,
+ "crf": 17,
+ "ground": "#2e2a26",
+ "stage": [
+  80,
+  24,
+  1840,
+  1056
+ ],
+ "looks": {
+  "paper": {
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "srcMode": "figure",
+    "figSize": 0,
+    "textOn": false,
+    "printMode": "riso",
+    "htOn": true,
+    "paper": "#f4efe4",
+    "srcBg": "#f4efe4",
+    "risoDensity": 0,
+    "risoGrain": 0,
+    "risoTooth": 0.25,
+    "grainAmt": 0.06,
+    "grainChroma": 0.04,
+    "dust": 0.12,
+    "seed": 6
+   }
+  },
+  "gigInv": {
+   "preset": "overprint",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 84.66,
+    "figY": 67.786,
+    "figSize": 96.765,
+    "htOn": false,
+    "srcBg": "#181614",
+    "srcC1": "#f4efe4",
+    "textOn": true,
+    "textBlend": "normal",
+    "textColor": "#f4efe4",
+    "textAccentOn": true,
+    "textAccent": "#ff48b0",
+    "grainAmt": 0.12,
+    "grainChroma": 0.05
+   }
+  },
+  "gig": {
+   "preset": "overprint",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 84.66,
+    "figY": 67.786,
+    "figSize": 96.765
+   }
+  },
+  "prism": {
+   "preset": "prismFlute",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 57.927,
+    "figY": 30.292,
+    "figSize": 64.685
+   }
+  },
+  "noct": {
+   "preset": "nocturneArc",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "textBody": "Side A & B   LP\n새벽 두 시의 녹음"
+   }
+  },
+  "glitch": {
+   "preset": "glitchStripes",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 50.051,
+    "figY": 77.384,
+    "figSize": 19.916,
+    "figAngle": -4.122
+   }
+  },
+  "lens": {
+   "preset": "lensLetters",
+   "w": 1080,
+   "h": 1350,
+   "over": {}
+  },
+  "xerox": {
+   "preset": "xeroxRiot",
+   "w": 1080,
+   "h": 1350,
+   "over": {}
+  },
+  "bot": {
+   "preset": "botanicalPass",
+   "w": 1080,
+   "h": 1350,
+   "over": {}
+  },
+  "botTicket": {
+   "like": "bot",
+   "w": 600,
+   "h": 1500
+  },
+  "botBook": {
+   "like": "bot",
+   "w": 600,
+   "h": 1800
+  },
+  "botBanner": {
+   "like": "bot",
+   "w": 1500,
+   "h": 500
+  },
+  "botSquare": {
+   "like": "bot",
+   "w": 1080,
+   "h": 1080
+  },
+  "speed": {
+   "preset": "speedBars",
+   "w": 1080,
+   "h": 1350,
+   "over": {}
+  },
+  "end": {
+   "preset": "bigDots",
+   "w": 1080,
+   "h": 1350,
+   "over": {
+    "figWander": 0,
+    "figX": 48.16,
+    "figY": 54.912,
+    "figSize": 184.293,
+    "figAngle": -94.643
+   }
+  }
+ },
+ "shots": [
+  {
+   "t": 0,
+   "name": "빈 종이 (콜드 오픈)",
+   "look": "paper",
+   "keys": []
+  },
+  {
+   "t": "o0.662-0.0333",
+   "name": "공연 포스터: 반전 강타",
+   "look": "gigInv",
+   "keys": []
+  },
+  {
+   "t": "o1.324-0.0333",
+   "name": "공연 포스터: 정판 리소",
+   "look": "gig",
+   "keys": [
+    {
+     "t": "o1.324-0.0333",
+     "set": {
+      "textOn": true,
+      "misreg": 60
+     }
+    },
+    {
+     "t": "o1.945-0.0333",
+     "set": {
+      "misreg": 4
+     },
+     "mark": "판이 맞음"
+    },
+    {
+     "t": "o2.276-0.0333",
+     "set": {
+      "figX": 70,
+      "figY": 54,
+      "figSize": 78
+     },
+     "mark": "예측 도약"
+    },
+    {
+     "t": "o2.566-0.0333",
+     "set": {
+      "textOn": false,
+      "figX": 57.927,
+      "figY": 30.292,
+      "figSize": 64.685
+     },
+     "mark": "글자 걷힘 + 매치컷 자리"
+    }
+   ]
+  },
+  {
+   "t": "o3.170-0.0333",
+   "name": "전시 포스터: 원 위로 골유리",
+   "look": "prism",
+   "keys": [
+    {
+     "t": "o3.170-0.0333",
+     "set": {
+      "textOn": false,
+      "fgRefract": 0,
+      "fgShade": 0,
+      "fgFrost": 0,
+      "fgDispersion": 0
+     }
+    },
+    {
+     "t": "o3.791-0.0333",
+     "set": {
+      "fgRefract": 90,
+      "fgShade": 0.28,
+      "fgFrost": 8,
+      "fgDispersion": 0.3,
+      "fgWidth": 52
+     },
+     "mark": "거친 유리 판"
+    },
+    {
+     "t": "o4.441-0.0333",
+     "set": {
+      "fgRefract": 150,
+      "fgShade": 0.4,
+      "fgFrost": 14,
+      "fgDispersion": 0.5,
+      "fgWidth": 34,
+      "textOn": true
+     },
+     "mark": "유리 완성 + 글자 판"
+    },
+    {
+     "t": "o4.748-0.0333",
+     "set": {
+      "fgWidth": 22
+     },
+     "mark": "리브 간격 좁힘"
+    },
+    {
+     "t": "o5.375-0.0333",
+     "set": {
+      "fgWidth": 88,
+      "fgRefract": 190
+     },
+     "mark": "예측: 리브 넓힘"
+    }
+   ]
+  },
+  {
+   "t": "o5.683-0.0333",
+   "name": "음반 표지: 빛 곡선 5단계",
+   "look": "noct",
+   "keys": [
+    {
+     "t": "o5.683-0.0333",
+     "set": {
+      "textOn": false,
+      "streakCurve": 0.0,
+      "streakWidth": 10,
+      "gradAngle": 78,
+      "streakRainbow": 0.25,
+      "streakHue": 0.3
+     }
+    },
+    {
+     "t": "o5.985-0.0500",
+     "set": {
+      "streakCurve": 0.35,
+      "streakWidth": 18,
+      "gradAngle": 70,
+      "streakRainbow": 0.4,
+      "streakHue": 0.45
+     },
+     "mark": "빛 곡선 1단계"
+    },
+    {
+     "t": "o6.281-0.0333",
+     "set": {
+      "streakCurve": 0.75,
+      "streakWidth": 30,
+      "gradAngle": 62,
+      "streakRainbow": 0.55,
+      "streakHue": 0.55
+     },
+     "mark": "빛 곡선 2단계"
+    },
+    {
+     "t": "o6.879-0.0333",
+     "set": {
+      "textOn": true,
+      "streakCurve": 0.9,
+      "streakWidth": 34,
+      "gradAngle": 60,
+      "streakRainbow": 0.55,
+      "streakHue": 0.6
+     },
+     "mark": "빛 곡선 3단계 + 글자 판"
+    },
+    {
+     "t": "o7.477-0.0333",
+     "set": {
+      "streakCurve": 1.05,
+      "streakWidth": 62,
+      "gradAngle": 56,
+      "streakRainbow": 0.8,
+      "streakHue": 0.65
+     },
+     "mark": "빛 곡선 4단계 (확장)"
+    }
+   ]
+  },
+  {
+   "t": "b12",
+   "name": "쇼케이스 포스터: 줄 속 글리치",
+   "look": "glitch",
+   "keys": [
+    {
+     "t": "b12",
+     "set": {
+      "textOn": false,
+      "figY": 50,
+      "figSize": 100,
+      "misreg": 40
+     }
+    },
+    {
+     "t": "o8.673",
+     "set": {
+      "misreg": 6
+     },
+     "mark": "글리치 망점이 판에 맞음"
+    },
+    {
+     "t": "o9.300",
+     "set": {
+      "textOn": true,
+      "figY": 77.384,
+      "figSize": 19.916
+     },
+     "mark": "줄이 아래로 모이고 글자 판"
+    },
+    {
+     "t": "o9.625",
+     "set": {
+      "seed": 31,
+      "misreg": 30
+     },
+     "mark": "글리치 1"
+    },
+    {
+     "t": "o9.961",
+     "set": {
+      "seed": 44,
+      "misreg": 6
+     },
+     "mark": "글리치 2"
+    },
+    {
+     "t": "o10.246",
+     "set": {
+      "seed": 57,
+      "misreg": 30
+     },
+     "mark": "글리치 3"
+    }
+   ]
+  },
+  {
+   "t": "o10.553",
+   "name": "페스티벌 포스터: 색 번짐이 글자 속으로",
+   "look": "lens",
+   "keys": [
+    {
+     "t": "o10.553",
+     "set": {
+      "textOn": false,
+      "glowSize": 60
+     }
+    },
+    {
+     "t": "o11.773",
+     "set": {
+      "glowSize": 110
+     },
+     "ease": "out"
+    },
+    {
+     "t": "o11.773+0.0001",
+     "set": {
+      "textOn": true
+     },
+     "mark": "글자가 창이 됨"
+    },
+    {
+     "t": "b20-0.0333",
+     "set": {
+      "glowSize": 85
+     },
+     "ease": "inout"
+    }
+   ]
+  },
+  {
+   "t": "b20",
+   "name": "공연 포스터: 복사기 그런지",
+   "look": "xerox",
+   "keys": [
+    {
+     "t": "b20",
+     "set": {
+      "textOn": false,
+      "seed": 12
+     }
+    },
+    {
+     "t": "o13.560",
+     "set": {
+      "textOn": true
+     },
+     "mark": "검정 판이 떨어지며 제목이 뚫림"
+    },
+    {
+     "t": "o13.874",
+     "set": {
+      "seed": 11
+     },
+     "mark": "복사 1 (\"I'm so in love\")"
+    },
+    {
+     "t": "o14.164",
+     "set": {
+      "seed": 30
+     },
+     "mark": "복사 2"
+    },
+    {
+     "t": "o14.750",
+     "set": {
+      "seed": 47
+     },
+     "mark": "복사 3"
+    }
+   ]
+  },
+  {
+   "t": "b24",
+   "name": "초대권: 아치 속 그레인 그라디언트",
+   "look": "bot",
+   "keys": [
+    {
+     "t": "b24",
+     "set": {
+      "textOn": false,
+      "blobScale": 60
+     }
+    },
+    {
+     "t": "o16.556",
+     "set": {
+      "textOn": true
+     },
+     "mark": "글자 판"
+    },
+    {
+     "t": "o17.757",
+     "set": {
+      "blobScale": 110
+     },
+     "ease": "inout"
+    }
+   ]
+  },
+  {
+   "t": "o17.757",
+   "name": "판형 1: 입장권 2:5",
+   "look": "botTicket",
+   "keys": [
+    {
+     "t": "o17.757",
+     "set": {
+      "blobScale": 110
+     }
+    }
+   ]
+  },
+  {
+   "t": "o18.344",
+   "name": "판형 2: 책갈피 1:3",
+   "look": "botBook",
+   "keys": [
+    {
+     "t": "o18.344",
+     "set": {
+      "blobScale": 110
+     }
+    }
+   ]
+  },
+  {
+   "t": "o18.947",
+   "name": "판형 3: 배너 3:1 (\"Whatever\")",
+   "look": "botBanner",
+   "keys": [
+    {
+     "t": "o18.947",
+     "set": {
+      "blobScale": 110
+     }
+    }
+   ]
+  },
+  {
+   "t": "o19.540",
+   "name": "판형 4: 정사각 1:1",
+   "look": "botSquare",
+   "keys": [
+    {
+     "t": "o19.540",
+     "set": {
+      "blobScale": 110
+     }
+    }
+   ]
+  },
+  {
+   "t": "o20.138",
+   "name": "넘기기: speed",
+   "look": "speed",
+   "keys": [
+    {
+     "t": "o20.138",
+     "set": {
+      "seed": 21,
+      "figWander": 0.25
+     }
+    }
+   ]
+  },
+  {
+   "t": "o20.730",
+   "name": "넘기기: prism",
+   "look": "prism",
+   "keys": [
+    {
+     "t": "o20.730",
+     "set": {
+      "srcBg": "#0f5c46",
+      "srcC1": "#e2a93a",
+      "srcC3": "#0a3a2c",
+      "seed": 4
+     }
+    }
+   ]
+  },
+  {
+   "t": "o21.357",
+   "name": "넘기기: noct",
+   "look": "noct",
+   "keys": [
+    {
+     "t": "o21.357",
+     "set": {
+      "streakHue": 0.15,
+      "seed": 3,
+      "streakCurve": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "t": "o21.943",
+   "name": "넘기기: glitch",
+   "look": "glitch",
+   "keys": [
+    {
+     "t": "o21.943",
+     "set": {
+      "seed": 9,
+      "srcBg": "#ff48b0",
+      "srcC1": "#1d2a8a"
+     }
+    }
+   ]
+  },
+  {
+   "t": "o22.547",
+   "name": "넘기기: xerox",
+   "look": "xerox",
+   "keys": [
+    {
+     "t": "o22.547",
+     "set": {
+      "seed": 77
+     }
+    }
+   ]
+  },
+  {
+   "t": "o23.133",
+   "name": "넘기기: lens",
+   "look": "lens",
+   "keys": [
+    {
+     "t": "o23.133",
+     "set": {
+      "srcC1": "#2f5bff",
+      "srcC2": "#21c4a8",
+      "srcC3": "#e04ad8",
+      "glowY": 55
+     }
+    }
+   ]
+  },
+  {
+   "t": "o23.429",
+   "name": "넘기기: bot",
+   "look": "bot",
+   "keys": [
+    {
+     "t": "o23.429",
+     "set": {
+      "seed": 9,
+      "srcBg": "#3f7fd0",
+      "srcC1": "#14285a",
+      "srcC3": "#9fc4f0",
+      "blobScale": 95
+     }
+    }
+   ]
+  },
+  {
+   "t": "o24.340",
+   "name": "넘기기: gig",
+   "look": "gig",
+   "keys": [
+    {
+     "t": "o24.340",
+     "set": {
+      "seed": 15,
+      "figWander": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "t": "b40",
+   "name": "끝 카드",
+   "look": "end",
+   "keys": [
+    {
+     "t": "b40",
+     "set": {
+      "textOn": false
+     }
+    },
+    {
+     "t": "o25.542",
+     "set": {
+      "textOn": true
+     },
+     "mark": "글자 판"
+    }
+   ]
+  },
+  {
+   "t": "o29.147-0.0333",
+   "name": "빈 종이 (이음매)",
+   "look": "paper",
+   "keys": []
+  }
+ ]
+}

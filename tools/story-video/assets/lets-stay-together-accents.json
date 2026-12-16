@@ -1,0 +1,915 @@
+[
+{
+"t": 0.662,
+"kind": "snare",
+"strength": 0.55,
+"beat": -0.06,
+"snare": 1.16,
+"kick": 0.88,
+"horn": 0.75
+},
+{
+"t": 1.324,
+"kind": "snare",
+"strength": 0.82,
+"beat": 1.0,
+"snare": 0.64,
+"kick": 0.47,
+"horn": 0.64
+},
+{
+"t": 1.945,
+"kind": "horn",
+"strength": 0.42,
+"beat": 2.01,
+"snare": 0.6,
+"kick": 0.6,
+"horn": 0.81
+},
+{
+"t": 2.276,
+"kind": "horn",
+"strength": 0.38,
+"beat": 2.54,
+"snare": 0.34,
+"kick": 0.42,
+"horn": 0.89
+},
+{
+"t": 2.566,
+"kind": "hit",
+"strength": 1.12,
+"beat": 3.0,
+"snare": 0.56,
+"kick": 0.33,
+"horn": 1.04
+},
+{
+"t": 3.17,
+"kind": "horn",
+"strength": 0.46,
+"beat": 3.97,
+"snare": 0.69,
+"kick": 0.66,
+"horn": 0.84
+},
+{
+"t": 3.791,
+"kind": "horn",
+"strength": 0.63,
+"beat": 4.97,
+"snare": 0.68,
+"kick": 0.51,
+"horn": 0.8
+},
+{
+"t": 4.441,
+"kind": "horn",
+"strength": 0.33,
+"beat": 6.02,
+"snare": 0.31,
+"kick": 0.38,
+"horn": 1.09
+},
+{
+"t": 4.748,
+"kind": "kick",
+"strength": 0.38,
+"beat": 6.52,
+"snare": 0.78,
+"kick": 1.15,
+"horn": 0.68
+},
+{
+"t": 5.375,
+"kind": "soft",
+"strength": 0.8,
+"beat": 7.55,
+"snare": 0.54,
+"kick": 0.26,
+"horn": 0.4
+},
+{
+"t": 5.683,
+"kind": "horn",
+"strength": 0.54,
+"beat": 8.05,
+"snare": 0.37,
+"kick": 0.8,
+"horn": 0.88
+},
+{
+"t": 5.985,
+"kind": "horn",
+"strength": 0.3,
+"beat": 8.54,
+"snare": 0.07,
+"kick": 0.28,
+"horn": 0.97
+},
+{
+"t": 6.281,
+"kind": "snare",
+"strength": 0.45,
+"beat": 9.03,
+"snare": 0.89,
+"kick": 0.19,
+"horn": 0.74
+},
+{
+"t": 6.879,
+"kind": "horn",
+"strength": 0.48,
+"beat": 10.0,
+"snare": 0.73,
+"kick": 0.65,
+"horn": 0.92
+},
+{
+"t": 7.477,
+"kind": "snare",
+"strength": 0.53,
+"beat": 10.98,
+"snare": 0.92,
+"kick": 0.19,
+"horn": 0.76
+},
+{
+"t": 8.086,
+"kind": "kick",
+"strength": 0.53,
+"beat": 11.98,
+"snare": 0.38,
+"kick": 0.83,
+"horn": 0.67
+},
+{
+"t": 8.673,
+"kind": "snare",
+"strength": 0.46,
+"beat": 12.94,
+"snare": 0.9,
+"kick": 0.49,
+"horn": 0.31
+},
+{
+"t": 9.3,
+"kind": "kick",
+"strength": 0.63,
+"beat": 13.96,
+"snare": 0.53,
+"kick": 0.83,
+"horn": 0.8
+},
+{
+"t": 9.625,
+"kind": "horn",
+"strength": 0.59,
+"beat": 14.5,
+"snare": 0.4,
+"kick": 0.28,
+"horn": 0.66
+},
+{
+"t": 9.961,
+"kind": "horn",
+"strength": 0.27,
+"beat": 15.05,
+"snare": 0.11,
+"kick": 0.41,
+"horn": 0.83
+},
+{
+"t": 10.246,
+"kind": "kick",
+"strength": 0.76,
+"beat": 15.51,
+"snare": 0.79,
+"kick": 0.86,
+"horn": 0.34
+},
+{
+"t": 10.553,
+"kind": "horn",
+"strength": 0.64,
+"beat": 16.02,
+"snare": 0.43,
+"kick": 0.62,
+"horn": 0.97,
+"vocal": true
+},
+{
+"t": 11.186,
+"kind": "soft",
+"strength": 0.59,
+"beat": 17.06,
+"snare": 0.34,
+"kick": 0.33,
+"horn": 0.29
+},
+{
+"t": 11.511,
+"kind": "soft",
+"strength": 0.4,
+"beat": 17.59,
+"snare": 0.02,
+"kick": 0.16,
+"horn": 0.45
+},
+{
+"t": 11.645,
+"kind": "soft",
+"strength": 0.31,
+"beat": 17.81,
+"snare": 0.01,
+"kick": 0.32,
+"horn": 0.36
+},
+{
+"t": 11.773,
+"kind": "kick",
+"strength": 0.6,
+"beat": 18.02,
+"snare": 0.42,
+"kick": 1.31,
+"horn": 0.51
+},
+{
+"t": 12.074,
+"kind": "horn",
+"strength": 0.52,
+"beat": 18.52,
+"snare": 0.09,
+"kick": 0.52,
+"horn": 0.63
+},
+{
+"t": 12.37,
+"kind": "snare",
+"strength": 0.88,
+"beat": 19.0,
+"snare": 0.86,
+"kick": 0.36,
+"horn": 0.16
+},
+{
+"t": 12.672,
+"kind": "horn",
+"strength": 0.35,
+"beat": 19.51,
+"snare": 0.08,
+"kick": 0.24,
+"horn": 0.77
+},
+{
+"t": 12.846,
+"kind": "soft",
+"strength": 0.29,
+"beat": 19.8,
+"snare": 0.01,
+"kick": 0.18,
+"horn": 0.41
+},
+{
+"t": 12.974,
+"kind": "kick",
+"strength": 0.76,
+"beat": 20.01,
+"snare": 0.68,
+"kick": 1.05,
+"horn": 0.26
+},
+{
+"t": 13.427,
+"kind": "soft",
+"strength": 0.27,
+"beat": 20.76,
+"snare": 0.01,
+"kick": 0.16,
+"horn": 0.3
+},
+{
+"t": 13.56,
+"kind": "hit",
+"strength": 1.45,
+"beat": 20.99,
+"snare": 0.69,
+"kick": 0.68,
+"horn": 0.26
+},
+{
+"t": 13.874,
+"kind": "soft",
+"strength": 0.4,
+"beat": 21.51,
+"snare": 0.17,
+"kick": 0.25,
+"horn": 0.55,
+"vocal": true
+},
+{
+"t": 13.996,
+"kind": "soft",
+"strength": 0.41,
+"beat": 21.72,
+"snare": 0.53,
+"kick": 0.54,
+"horn": 0.38
+},
+{
+"t": 14.164,
+"kind": "kick",
+"strength": 0.5,
+"beat": 22.0,
+"snare": 0.4,
+"kick": 0.72,
+"horn": 0.58
+},
+{
+"t": 14.454,
+"kind": "kick",
+"strength": 0.52,
+"beat": 22.49,
+"snare": 0.1,
+"kick": 0.71,
+"horn": 0.61
+},
+{
+"t": 14.623,
+"kind": "soft",
+"strength": 0.31,
+"beat": 22.77,
+"snare": 0.01,
+"kick": 0.32,
+"horn": 0.38
+},
+{
+"t": 14.75,
+"kind": "kick",
+"strength": 0.72,
+"beat": 22.98,
+"snare": 0.99,
+"kick": 1.24,
+"horn": 0.29
+},
+{
+"t": 15.052,
+"kind": "horn",
+"strength": 0.37,
+"beat": 23.49,
+"snare": 0.1,
+"kick": 0.86,
+"horn": 0.88
+},
+{
+"t": 15.209,
+"kind": "soft",
+"strength": 0.55,
+"beat": 23.75,
+"snare": 0.01,
+"kick": 0.07,
+"horn": 0.43
+},
+{
+"t": 15.348,
+"kind": "kick",
+"strength": 0.64,
+"beat": 23.98,
+"snare": 0.83,
+"kick": 0.88,
+"horn": 0.26
+},
+{
+"t": 15.819,
+"kind": "soft",
+"strength": 0.4,
+"beat": 24.77,
+"snare": 0.01,
+"kick": 0.24,
+"horn": 0.43
+},
+{
+"t": 15.952,
+"kind": "snare",
+"strength": 0.68,
+"beat": 24.99,
+"snare": 1.0,
+"kick": 0.5,
+"horn": 0.3
+},
+{
+"t": 16.556,
+"kind": "snare",
+"strength": 0.38,
+"beat": 26.0,
+"snare": 1.04,
+"kick": 0.78,
+"horn": 0.43
+},
+{
+"t": 16.858,
+"kind": "soft",
+"strength": 0.44,
+"beat": 26.51,
+"snare": 0.09,
+"kick": 0.44,
+"horn": 0.46
+},
+{
+"t": 17.014,
+"kind": "soft",
+"strength": 0.38,
+"beat": 26.77,
+"snare": 0.01,
+"kick": 0.52,
+"horn": 0.43
+},
+{
+"t": 17.148,
+"kind": "kick",
+"strength": 0.93,
+"beat": 26.99,
+"snare": 0.6,
+"kick": 0.6,
+"horn": 0.28
+},
+{
+"t": 17.461,
+"kind": "horn",
+"strength": 0.38,
+"beat": 27.52,
+"snare": 0.08,
+"kick": 0.21,
+"horn": 0.81
+},
+{
+"t": 17.607,
+"kind": "soft",
+"strength": 0.47,
+"beat": 27.76,
+"snare": 0.03,
+"kick": 0.17,
+"horn": 0.26
+},
+{
+"t": 17.757,
+"kind": "hit",
+"strength": 1.14,
+"beat": 28.01,
+"snare": 0.57,
+"kick": 0.75,
+"horn": 0.19
+},
+{
+"t": 18.054,
+"kind": "horn",
+"strength": 0.3,
+"beat": 28.51,
+"snare": 0.14,
+"kick": 0.16,
+"horn": 0.8
+},
+{
+"t": 18.204,
+"kind": "soft",
+"strength": 0.28,
+"beat": 28.76,
+"snare": 0.1,
+"kick": 0.3,
+"horn": 0.33
+},
+{
+"t": 18.344,
+"kind": "kick",
+"strength": 0.91,
+"beat": 28.99,
+"snare": 0.82,
+"kick": 1.09,
+"horn": 0.2
+},
+{
+"t": 18.651,
+"kind": "horn",
+"strength": 0.57,
+"beat": 29.5,
+"snare": 0.4,
+"kick": 0.14,
+"horn": 0.63
+},
+{
+"t": 18.802,
+"kind": "soft",
+"strength": 0.48,
+"beat": 29.75,
+"snare": 0.1,
+"kick": 0.28,
+"horn": 0.42
+},
+{
+"t": 18.947,
+"kind": "snare",
+"strength": 0.42,
+"beat": 30.0,
+"snare": 0.97,
+"kick": 0.45,
+"horn": 0.57,
+"vocal": true
+},
+{
+"t": 19.249,
+"kind": "horn",
+"strength": 0.33,
+"beat": 30.5,
+"snare": 0.13,
+"kick": 1.02,
+"horn": 1.31
+},
+{
+"t": 19.54,
+"kind": "kick",
+"strength": 0.4,
+"beat": 30.98,
+"snare": 0.79,
+"kick": 0.79,
+"horn": 0.29
+},
+{
+"t": 19.853,
+"kind": "soft",
+"strength": 0.35,
+"beat": 31.51,
+"snare": 0.03,
+"kick": 0.19,
+"horn": 0.58
+},
+{
+"t": 19.987,
+"kind": "kick",
+"strength": 0.48,
+"beat": 31.73,
+"snare": 0.03,
+"kick": 0.65,
+"horn": 0.45
+},
+{
+"t": 20.138,
+"kind": "hit",
+"strength": 1.66,
+"beat": 31.98,
+"snare": 0.44,
+"kick": 0.93,
+"horn": 0.55
+},
+{
+"t": 20.614,
+"kind": "soft",
+"strength": 0.26,
+"beat": 32.78,
+"snare": 0.01,
+"kick": 0.25,
+"horn": 0.46
+},
+{
+"t": 20.73,
+"kind": "snare",
+"strength": 0.85,
+"beat": 32.97,
+"snare": 0.8,
+"kick": 0.7,
+"horn": 0.38
+},
+{
+"t": 21.043,
+"kind": "horn",
+"strength": 0.75,
+"beat": 33.5,
+"snare": 0.3,
+"kick": 0.39,
+"horn": 1.14
+},
+{
+"t": 21.217,
+"kind": "soft",
+"strength": 0.28,
+"beat": 33.79,
+"snare": 0.13,
+"kick": 0.47,
+"horn": 0.45
+},
+{
+"t": 21.357,
+"kind": "kick",
+"strength": 0.77,
+"beat": 34.02,
+"snare": 0.55,
+"kick": 0.7,
+"horn": 0.55
+},
+{
+"t": 21.641,
+"kind": "kick",
+"strength": 0.38,
+"beat": 34.49,
+"snare": 0.11,
+"kick": 0.76,
+"horn": 0.56
+},
+{
+"t": 21.815,
+"kind": "soft",
+"strength": 0.45,
+"beat": 34.78,
+"snare": 0.01,
+"kick": 0.19,
+"horn": 0.38
+},
+{
+"t": 21.943,
+"kind": "kick",
+"strength": 0.66,
+"beat": 35.0,
+"snare": 0.95,
+"kick": 0.97,
+"horn": 0.17
+},
+{
+"t": 22.245,
+"kind": "soft",
+"strength": 0.38,
+"beat": 35.5,
+"snare": 0.1,
+"kick": 0.3,
+"horn": 0.49
+},
+{
+"t": 22.401,
+"kind": "soft",
+"strength": 0.53,
+"beat": 35.76,
+"snare": 0.03,
+"kick": 0.23,
+"horn": 0.24
+},
+{
+"t": 22.547,
+"kind": "hit",
+"strength": 1.3,
+"beat": 36.01,
+"snare": 0.84,
+"kick": 0.8,
+"horn": 0.15
+},
+{
+"t": 22.837,
+"kind": "horn",
+"strength": 0.3,
+"beat": 36.49,
+"snare": 0.14,
+"kick": 0.23,
+"horn": 0.66
+},
+{
+"t": 22.999,
+"kind": "kick",
+"strength": 0.37,
+"beat": 36.76,
+"snare": 0.01,
+"kick": 0.68,
+"horn": 0.21
+},
+{
+"t": 23.133,
+"kind": "hit",
+"strength": 1.35,
+"beat": 36.98,
+"snare": 0.65,
+"kick": 0.38,
+"horn": 0.14
+},
+{
+"t": 23.429,
+"kind": "horn",
+"strength": 0.46,
+"beat": 37.47,
+"snare": 0.29,
+"kick": 0.3,
+"horn": 1.16,
+"vocal": true
+},
+{
+"t": 23.737,
+"kind": "kick",
+"strength": 0.38,
+"beat": 37.98,
+"snare": 0.11,
+"kick": 0.91,
+"horn": 0.51
+},
+{
+"t": 24.34,
+"kind": "soft",
+"strength": 0.57,
+"beat": 38.99,
+"snare": 0.51,
+"kick": 0.46,
+"horn": 0.4
+},
+{
+"t": 24.66,
+"kind": "horn",
+"strength": 0.34,
+"beat": 39.52,
+"snare": 0.07,
+"kick": 0.38,
+"horn": 0.64
+},
+{
+"t": 24.793,
+"kind": "soft",
+"strength": 0.31,
+"beat": 39.75,
+"snare": 0.03,
+"kick": 0.24,
+"horn": 0.55
+},
+{
+"t": 24.944,
+"kind": "kick",
+"strength": 0.77,
+"beat": 40.0,
+"snare": 0.49,
+"kick": 0.76,
+"horn": 0.55
+},
+{
+"t": 25.542,
+"kind": "snare",
+"strength": 0.52,
+"beat": 41.0,
+"snare": 0.75,
+"kick": 0.42,
+"horn": 0.54
+},
+{
+"t": 26.157,
+"kind": "horn",
+"strength": 0.49,
+"beat": 42.02,
+"snare": 0.21,
+"kick": 0.73,
+"horn": 0.83
+},
+{
+"t": 26.627,
+"kind": "horn",
+"strength": 0.28,
+"beat": 42.8,
+"snare": 0.02,
+"kick": 0.22,
+"horn": 0.84
+},
+{
+"t": 26.744,
+"kind": "kick",
+"strength": 0.5,
+"beat": 42.99,
+"snare": 0.83,
+"kick": 0.87,
+"horn": 0.39
+},
+{
+"t": 27.051,
+"kind": "horn",
+"strength": 0.35,
+"beat": 43.51,
+"snare": 0.04,
+"kick": 0.24,
+"horn": 0.68
+},
+{
+"t": 27.196,
+"kind": "soft",
+"strength": 0.3,
+"beat": 43.75,
+"snare": 0.14,
+"kick": 0.49,
+"horn": 0.53
+},
+{
+"t": 27.347,
+"kind": "kick",
+"strength": 0.58,
+"beat": 44.0,
+"snare": 0.44,
+"kick": 0.72,
+"horn": 0.32
+},
+{
+"t": 27.649,
+"kind": "horn",
+"strength": 0.34,
+"beat": 44.5,
+"snare": 0.07,
+"kick": 0.1,
+"horn": 0.88
+},
+{
+"t": 27.812,
+"kind": "soft",
+"strength": 0.38,
+"beat": 44.77,
+"snare": 0.01,
+"kick": 0.29,
+"horn": 0.49
+},
+{
+"t": 27.934,
+"kind": "kick",
+"strength": 0.66,
+"beat": 44.97,
+"snare": 0.82,
+"kick": 0.82,
+"horn": 0.28
+},
+{
+"t": 28.241,
+"kind": "horn",
+"strength": 0.34,
+"beat": 45.49,
+"snare": 0.12,
+"kick": 0.48,
+"horn": 0.63
+},
+{
+"t": 28.398,
+"kind": "soft",
+"strength": 0.38,
+"beat": 45.75,
+"snare": 0.16,
+"kick": 0.34,
+"horn": 0.52
+},
+{
+"t": 28.543,
+"kind": "horn",
+"strength": 0.85,
+"beat": 45.99,
+"snare": 0.39,
+"kick": 0.59,
+"horn": 0.87
+},
+{
+"t": 28.833,
+"kind": "kick",
+"strength": 0.35,
+"beat": 46.47,
+"snare": 0.18,
+"kick": 0.7,
+"horn": 0.53
+},
+{
+"t": 29.008,
+"kind": "soft",
+"strength": 0.3,
+"beat": 46.76,
+"snare": 0.02,
+"kick": 0.45,
+"horn": 0.46
+},
+{
+"t": 29.147,
+"kind": "snare",
+"strength": 0.85,
+"beat": 47.0,
+"snare": 0.76,
+"kick": 0.54,
+"horn": 0.3
+},
+{
+"t": 29.42,
+"kind": "horn",
+"strength": 0.53,
+"beat": 47.45,
+"snare": 0.4,
+"kick": 0.66,
+"horn": 0.77
+},
+{
+"t": 29.756,
+"kind": "horn",
+"strength": 0.55,
+"beat": 48.02,
+"snare": 0.3,
+"kick": 0.47,
+"horn": 1.04
+},
+{
+"t": 30.354,
+"kind": "kick",
+"strength": 0.4,
+"beat": 49.02,
+"snare": 0.46,
+"kick": 0.65,
+"horn": 0.52
+}
+]
