@@ -7,6 +7,8 @@
 //   num    numerals and short info (dates, times, years)
 //   quote  long display text: a quote, a Korean subhead
 //   small  body copy and details
+//   info / infoB  the one small size of the grid templates (lockup.js, kind
+//          'grid'), regular and bold; a setup without them uses small / num
 // tr = tracking in em, lh = leading × size, up = uppercase,
 // sc = canvas fontVariantCaps (real small caps where the face has them),
 // scale = size factor so the setups sit at a similar visual size.
@@ -51,6 +53,36 @@ export const TYPESETS = {
     quote: role(['Hahmlet'], 800, { tr: -0.04, lh: 1.42 }),
     small: role(['Hahmlet'], 300, { lh: 1.6 }),
   },
+  // ---- grotesk and condensed setups from the poster study (2026-12):
+  // stand-ins for Helvetica / Akzidenz / Univers (Swiss and Olympic posters)
+  // and for the heavy condensed grotesks. Hangul and kana come from Pretendard, which
+  // the page already loads (index.html, dynamic subsets) and whose Latin is
+  // drawn from Inter, so it sits with Inter Tight without a seam ----
+  grotesk: {
+    aliases: ['InterTight'],
+    title: role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 800, { tr: -0.03, lh: 0.86, generic: 'sans-serif' }),
+    sub:   role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 500, { tr: -0.01, generic: 'sans-serif' }),
+    label: role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 600, { tr: 0.01, generic: 'sans-serif' }),
+    num:   role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 700, { tr: -0.01, generic: 'sans-serif' }),
+    quote: role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 700, { tr: -0.03, lh: 1.3, generic: 'sans-serif' }),
+    small: role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 500, { lh: 1.3, generic: 'sans-serif' }),
+    info:  role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 500, { tr: 0, lh: 1.2, generic: 'sans-serif' }),
+    infoB: role(['InterTight', 'Pretendard Variable', 'Pretendard JP Variable'], 700, { tr: -0.005, lh: 1.2, generic: 'sans-serif' }),
+  },
+  // Schmalfette Grotesk (Tokyo 1964) and Helvetica Condensed (Calgary 1988):
+  // Anton for the heavy condensed title, Black Han Sans for its Hangul;
+  // the small lines in Archivo Narrow with Pretendard
+  condensed: {
+    aliases: ['Anton', 'BlackHanSans', 'ArchivoNarrow'],
+    title: role(['Anton', 'BlackHanSans', 'Pretendard JP Variable'], 400, { tr: 0, lh: 0.92, generic: 'sans-serif' }),
+    sub:   role(['ArchivoNarrow', 'Pretendard Variable', 'Pretendard JP Variable'], 500, { generic: 'sans-serif' }),
+    label: role(['ArchivoNarrow', 'Pretendard Variable', 'Pretendard JP Variable'], 600, { tr: 0.06, up: true, generic: 'sans-serif' }),
+    num:   role(['ArchivoNarrow', 'Pretendard Variable', 'Pretendard JP Variable'], 700, { generic: 'sans-serif' }),
+    quote: role(['Anton', 'BlackHanSans', 'Pretendard JP Variable'], 400, { lh: 1.15, generic: 'sans-serif' }),
+    small: role(['ArchivoNarrow', 'Pretendard Variable', 'Pretendard JP Variable'], 500, { lh: 1.3, generic: 'sans-serif' }),
+    info:  role(['ArchivoNarrow', 'Pretendard Variable', 'Pretendard JP Variable'], 500, { lh: 1.18, generic: 'sans-serif' }),
+    infoB: role(['ArchivoNarrow', 'Pretendard Variable', 'Pretendard JP Variable'], 700, { lh: 1.18, generic: 'sans-serif' }),
+  },
   // ---- the original single fonts, kept for old links; in a template they
   // pair with IBM Plex Mono for the small lines ----
   heavy: {
@@ -91,12 +123,16 @@ export const TYPESETS = {
   },
 };
 
-// the four setups first: they are the main choices
-export const SETUP_IDS = ['soft70', 'garamond', 'editorial', 'hahmlet'];
+// the setups first: they are the main choices
+export const SETUP_IDS = ['soft70', 'garamond', 'editorial', 'hahmlet', 'grotesk', 'condensed'];
 export const LEGACY_FONTS = ['heavy', 'regular', 'serif', 'mono'];
 export const FONT_IDS = [...SETUP_IDS, ...LEGACY_FONTS];
 
 export function typeset(id){ return TYPESETS[id] || TYPESETS.heavy; }
+// a role of a setup; the grid templates' info lines fall back to small / num
+export function roleOf(set, name){
+  return set[name] || (name === 'info' ? set.small : name === 'infoB' ? set.num : set.small);
+}
 export function isSetup(id){ return SETUP_IDS.includes(id); }
 
 // CSS font string for a role at px

@@ -10,6 +10,12 @@ export const FORMATS = [
   { id: 'wide',     ratio: '16:9',   w: 1920, h: 1080, scale: 1 },
   { id: 'link',     ratio: '1.91:1', w: 1200, h: 630,  scale: 1 },
   { id: 'poster',   ratio: 'A4·A3',  w: 1240, h: 1754, scale: 2 },
+  // print keepsakes and a header (texture-first looks, 2026-12-15). ×2 is
+  // the print size at 600 dpi: ticket 2 × 5 in, bookmark 2 × 6 in; the
+  // banner is the X / newsletter header (1500 × 500), ×2 for sharp screens
+  { id: 'ticket',   ratio: '2:5',    w: 600,  h: 1500, scale: 2 },
+  { id: 'bookmark', ratio: '1:3',    w: 600,  h: 1800, scale: 2 },
+  { id: 'banner',   ratio: '3:1',    w: 1500, h: 500,  scale: 2 },
 ];
 
 export const EXPORT_SCALES = [1, 2, 3, 4];

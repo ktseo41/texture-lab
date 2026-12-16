@@ -3,7 +3,8 @@
 
 import { mulberry32, hex2rgb, vnoise } from './random.js';
 import { drawText, clearTextCache } from './text.js';
-import { isLockup } from './lockup.js';
+import { isLockup, textParts } from './lockup.js';
+import { renderFigure, figActive, figureLayer } from './figure.js';
 
 let uploadedImg = null;
 let uploadId = 0;
@@ -29,15 +30,22 @@ const TEXT_KEYS = P => Object.keys(P).filter(k => k.startsWith('text')).sort();
 export function sourceKey(P){
   // text params only matter while the text is drawn into the source; on top
   // it is an overlay, so moving it does not re-render the texture
-  const txt = P.textOn && P.textPlace !== 'top'
-    ? [1, ...TEXT_KEYS(P).map(k => P[k]), fontGen]
+  const txt = textParts(P).src
+    ? [1, ...TEXT_KEYS(P).map(k => P[k]), fontGen, P.htOn, P.paper]   // a template's band follows the paper
     : [0];
+  const paint = figActive(P) && P.figMode === 'paint';
   return [P.width, P.height, P._k, P.seed, P.srcMode, P.srcBg, P.srcC1, P.srcC2, P.srcC3,
     P.srcC4, P.srcC5, P.blobColors,
     P.blobCount, P.blobScale, P.blobIrregular, P.blobSoft, P.gradAngle,
     P.streakCount, P.streakCurve, P.streakWidth, P.streakRainbow, P.streakHue,
     P.glowX, P.glowY, P.glowSize, P.glowRound, P.glowSoft, P.glowWarp,
     P.srcContrast, P.srcBright, P.posterize,
+    ...(P.srcMode === 'figure' ? [P.figKind, P.figX, P.figY, P.figSize, P.figCount, P.figAngle, P.figColors, P.figWander,
+      P.figKind === 'type' ? P.textFont + '\u0001' + P.text + '\u0001' + fontGen : ''] : []),
+    ...(P.srcMode === 'figure' && (P.figKind === 'frame' || P.figKind === 'arch') ? [P.figH, P.figRound] : []),
+    ...(paint ? ['paint', P.figKind, P.figX, P.figY, P.figSize, P.figCount, P.figAngle, P.figColors, P.figWander,
+      P.figH, P.figRound, P.figBlend, P.figInk, P.figInk2, P.figEdge,
+      P.figKind === 'type' ? P.textFont + '\u0001' + P.text + '\u0001' + fontGen : ''] : []),
     ...txt, uploadId].join('|');
 }
 
@@ -54,6 +62,8 @@ export function renderSource(P, srcCanvas, needData = false){
     let dw, dh;
     if(ir > cr){ dh = h; dw = h*ir; } else { dw = w; dh = w/ir; }
     ctx.drawImage(uploadedImg, (w-dw)/2, (h-dh)/2, dw, dh);
+  } else if(P.srcMode === 'figure'){
+    renderFigure(P, ctx, w, h);
   } else if(P.srcMode === 'streaks'){
     renderStreaks(P, ctx, w, h);
   } else if(P.srcMode === 'glow'){
@@ -131,14 +141,27 @@ export function renderSource(P, srcCanvas, needData = false){
     if(needData) imgData = d;
   }
 
+  // paint: the figure in its own inks over the texture's source, so the
+  // print stage screens it and the glass bends it like the rest
+  if(figActive(P) && P.figMode === 'paint'){
+    const lay = figureLayer(P, w, h);
+    ctx.save();
+    if(P.figBlend === 'multiply' || P.figBlend === 'screen') ctx.globalCompositeOperation = P.figBlend;
+    ctx.drawImage(lay, 0, 0);
+    ctx.restore();
+    lay.width = lay.height = 0;
+    imgData = null;
+  }
+
   // text — drawn last so contrast/posterize don't shift its color;
   // downstream halftone/grain screens it into the pattern
-  if(P.textPlace !== 'top' && P.textOn && (P.text || isLockup(P))){
+  const tp = textParts(P);
+  if(tp.src){
     // a template's automatic ink follows the picture's brightness, measured
     // before the text goes in
     let lum;
     if(isLockup(P) && P.textInkAuto) lum = srcCanvas._lum = sourceLum(srcCanvas);
-    drawText(P, ctx, w, h, lum);
+    drawText(P, ctx, w, h, lum, tp.src);
     imgData = null;
   }
   return imgData;

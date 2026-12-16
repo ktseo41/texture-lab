@@ -1,7 +1,7 @@
 import './styles/base.css';
 import './styles/themes.css';
 
-import { DEFAULTS, PRESETS, CONTENT_KEYS } from './state/params.js';
+import { DEFAULTS, PRESETS, PRESET_ORDER, CONTENT_KEYS } from './state/params.js';
 import { FORMATS, EXPORT_SCALES, MAX_SIDE, MAX_AREA, guideKind, SAFE_ZONES } from './state/formats.js';
 import { readURL, scheduleURLUpdate, shareURL } from './state/url.js';
 import { exportPresetJSON, importPresetJSON } from './state/presetIO.js';
@@ -15,6 +15,7 @@ import { SLOT_KEYS } from './engine/lockup.js';
 import { buildControls, syncUI, setSeg, updateVisibility, relabelControls, updateDirty, groupOf } from './ui/controls.js';
 import { createHistory } from './state/history.js';
 import { createPresetGrid } from './ui/presetGrid.js';
+import { PICKER_GROUPS } from './state/pickerGroups.js';
 import { createVariations } from './ui/variations.js';
 import { VARY_SECTIONS, mutate } from './state/mutate.js';
 import { createSimple } from './ui/simple.js';
@@ -33,11 +34,12 @@ const statTime = document.getElementById('stat-time');
 /* ---------- render scheduling ---------- */
 let pending = false;
 let exporting = false;
+let firstFrame = false;
 let lastViewW = 0, lastViewH = 0;
 function requestRender(){
   if(pending) return;
   pending = true;
-  busy.classList.add('on');
+  if(firstFrame) busy.classList.add('on');
   requestAnimationFrame(() => {
     setTimeout(() => {
       const t0 = performance.now();
@@ -51,6 +53,10 @@ function requestRender(){
         console.error(err);
       }finally{
         pending = false;
+        if(!firstFrame){
+          firstFrame = true;
+          stage.classList.remove('loading');
+        }
         if(!exporting) busy.classList.remove('on');
         if(view.width !== lastViewW || view.height !== lastViewH){
           lastViewW = view.width; lastViewH = view.height;
@@ -634,7 +640,7 @@ function syncCanvasExtras(){
 
 /* ---------- presets: visual picker ---------- */
 function presetItems(){
-  const out = Object.keys(PRESETS).map(id => ({
+  const out = PRESET_ORDER.map(id => ({
     value: id, name: t('presetShort.' + id), title: t('preset.' + id), user: false, params: PRESETS[id],
   }));
   for(const [n, params] of Object.entries(loadUserPresets())){
@@ -643,8 +649,21 @@ function presetItems(){
   return out;
 }
 
+// the looks in labelled sections; the older looks are folded away
+function pickerGroups(){
+  return {
+    // a folded section's heading reads as the action: closed 'show (n)', open 'hide'
+    sections: PICKER_GROUPS.map(g => ({ id: g.id, open: g.open, ids: g.ids,
+      label: t('picker.' + g.id), labelOpen: g.open ? '' : t('picker.' + g.id + 'Open'),
+      hint: t('picker.' + g.id + 'Hint') })),
+    mine: t('picker.mine'),
+    openKey: 'texlab-picker-open',
+  };
+}
+
 const presetGrid = createPresetGrid(document.getElementById('presetGrid'), {
   items: presetItems,
+  groups: pickerGroups,
   // looks that come with sample text show it: load its faces first (small
   // subsets only; MaruBuri's big file waits until the look is really used)
   prepare: Q => ensureFonts(Q, { skipBig: true }),
@@ -1128,6 +1147,7 @@ const THEMES = ['brutal', 'calm'];
 const themeBtns = [...document.querySelectorAll('#themeSwitch button')];
 function applyTheme(th){
   if(!THEMES.includes(th)) th = 'brutal';
+  document.documentElement.dataset.theme = th;
   document.body.dataset.theme = th;
   themeBtns.forEach(b => {
     b.classList.toggle('on', b.dataset.v === th);
@@ -1144,17 +1164,18 @@ applyTheme(document.body.dataset.theme);
 /* ---------- panel resize ---------- */
 const panel = document.getElementById('panel');
 const resizer = document.getElementById('resizer');
+const panelMaxW = () => parseFloat(getComputedStyle(panel).maxWidth) || 640;
 try{
   const w = +localStorage.getItem('texlab-panelw');
-  if(w >= 300 && w <= 640) panel.style.width = w + 'px';
+  if(w >= 300 && w <= panelMaxW()) panel.style.width = w + 'px';
 }catch{}
 resizer.addEventListener('pointerdown', e => {
   e.preventDefault();
   resizer.setPointerCapture(e.pointerId);
   resizer.classList.add('dragging');
-  const startX = e.clientX, startW = panel.offsetWidth;
+  const startX = e.clientX, startW = panel.offsetWidth, maxW = panelMaxW();
   const onMove = ev => {
-    const w = Math.max(300, Math.min(640, startW + (startX - ev.clientX)));
+    const w = Math.max(300, Math.min(maxW, startW + (startX - ev.clientX)));
     panel.style.width = w + 'px';
   };
   const onUp = ev => {
@@ -1203,3 +1224,4 @@ applyMode(document.body.dataset.mode);
 applyLang(getLang());
 history.reset(snapshot());
 updateUndoButtons();
+document.body.classList.add('ready');

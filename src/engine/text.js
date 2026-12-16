@@ -6,7 +6,7 @@
 // textLayout other than 'simple' hands the drawing to a template (lockup.js);
 // the simple block below is the original behaviour, kept byte-identical.
 
-import { isLockup, drawLockup } from './lockup.js';
+import { isLockup, drawLockup, drawTitleMask } from './lockup.js';
 import { isSetup, typeset, roleFont } from './typesets.js';
 
 // curated fonts; heavy is the original masthead face and stays byte-identical
@@ -109,10 +109,11 @@ function layout(ctx, P, w, h){
   return { ...L, xs, lh, x0, y0, fit: base > 0 ? px / base : 1 };
 }
 
-// lum: the background's mean brightness (0..1), for the automatic ink
-export function drawText(P, ctx, w, h, lum){
+// lum: the background's mean brightness (0..1), for the automatic ink;
+// part: which part of a template to draw ('all', 'title', 'small')
+export function drawText(P, ctx, w, h, lum, part){
   if(!P.textOn) return;
-  if(isLockup(P)){ drawLockup(P, ctx, w, h, lum); return; }
+  if(isLockup(P)){ drawLockup(P, ctx, w, h, lum, part); return; }
   if(!P.text) return;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, P.textAlpha));
@@ -131,6 +132,14 @@ export function drawText(P, ctx, w, h, lum){
     ctx.fillText('_', ux, uy);
   }
   ctx.restore();
+}
+
+// the title (or the simple block) in white: the window for textFill 'texture'
+export function drawTextMask(P, ctx, w, h){
+  if(!P.textOn) return;
+  if(isLockup(P)){ drawTitleMask(P, ctx, w, h); return; }
+  if(!P.text) return;
+  drawText({ ...P, textColor: '#ffffff', textAlpha: 1, textCursor: false }, ctx, w, h);
 }
 
 // the block's bounding box in design pixels (for dragging on the stage)

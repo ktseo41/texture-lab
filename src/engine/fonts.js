@@ -34,6 +34,10 @@ export const FACES = {
   MaruBuri:      { files: [{ url: MARU, weight: '400' }], range: KO_RANGE, big: true },
   MaruBuriI:     { files: [{ url: MARU, weight: '400' }], range: KO_RANGE, big: true, style: 'italic' },
   Hahmlet:       { css: G + 'Hahmlet:wght@300;500;800;900' },
+  InterTight:    { css: G + 'Inter+Tight:wght@500;700;800' },
+  Anton:         { css: G + 'Anton' },
+  BlackHanSans:  { css: G + 'Black+Han+Sans' },
+  ArchivoNarrow: { css: G + 'Archivo+Narrow:wght@500;700' },
 };
 
 const cssCache = new Map();   // url -> Promise<css text>

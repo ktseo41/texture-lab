@@ -74,6 +74,10 @@ export function applyPalette(P, id){
     case 'glow':
       Object.assign(Q, { srcBg: dark, srcC1: sorted[sorted.length - 1], srcC2: c2, srcC3: c1 });
       break;
+    case 'figure':
+      // flat shapes in the palette's strongest colours on its ground
+      Object.assign(Q, { srcBg: p.bg, srcC1: c1, srcC2: c2 || c1, srcC3: c3 || c1 });
+      break;
     default: break;                               // an uploaded image keeps its colours
   }
   if(P.htOn){
@@ -93,9 +97,19 @@ export function applyPalette(P, id){
   // glow modes put a light palette on a dark ground, so there the text takes
   // the palette's light colour instead (and a dark palette on a light ground
   // the other way round). An uploaded image keeps the palette's ink
+  // a texture window (figure or title) sits on plain paper: a light
+  // palette's ground becomes that paper, and the type is read against it.
+  // A shape painted in takes the palette's ink, or its ground on a dark source
+  const over = P.srcMode !== 'figure' && P.srcMode !== 'image' && P.figMode && P.figMode !== 'off';
+  const windowed = (over && P.figMode === 'mask') || (P.textOn && P.textFill === 'texture');
+  if(windowed && light) Q.figBg = p.bg;
+  if(over && P.figMode === 'paint'){
+    Q.figInk = lum(Q.srcBg) < 0.45 ? (light ? p.bg : p.ink) : p.ink;
+    Q.figInk2 = p.accent;
+  }
   let ink = p.ink;
   if(P.srcMode !== 'image'){
-    const darkGround = lum(Q.srcBg) < 0.45;
+    const darkGround = lum(windowed ? Q.figBg : Q.srcBg) < 0.45;
     if(darkGround === (lum(p.ink) < 0.5)) ink = p.bg;
   }
   Q.textInkAuto = false;

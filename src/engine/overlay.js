@@ -109,8 +109,6 @@ export function drawShot(P, ctx, w, h, cache){
 export function drawOverlays(P, ctx, w, h, cache, ex = {}){
   if(ex.lpUnder) applyLetterpress(ctx, ex.lpUnder);
   drawShot(P, ctx, w, h, cache);
-  if(P.textPlace === 'top'){
-    if(ex.lpTop) applyLetterpress(ctx, ex.lpTop);
-    else drawText(P, ctx, w, h, ex.lum);
-  }
+  if(ex.lpTop) applyLetterpress(ctx, ex.lpTop);
+  else if(ex.part) drawText(P, ctx, w, h, ex.lum, ex.part);
 }

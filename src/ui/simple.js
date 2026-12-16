@@ -20,7 +20,7 @@ const el = (tag, cls, html) => {
   return e;
 };
 
-// small drawings of the five text templates (a page with its text blocks)
+// small drawings of the text templates (a page with its text blocks)
 const LAYOUT_ART = {
   simple: '<rect x="9" y="21" width="22" height="4.5"/><rect x="9" y="27.5" width="15" height="4.5"/>',
   album: '<rect x="5" y="5" width="12" height="1.6"/><rect x="29" y="5" width="6" height="1.6"/><rect x="5" y="8.6" width="30" height=".7"/>'
@@ -36,11 +36,22 @@ const LAYOUT_ART = {
     + '<rect x="8" y="16" width="24" height="5.5"/><rect x="11" y="23" width="18" height="5.5"/><rect x="17.5" y="31" width="5" height=".7"/>'
     + '<rect x="12" y="34" width="16" height="1.8" class="a"/><rect x="10" y="39" width="20" height="1.1"/><rect x="12" y="41.2" width="16" height="1.1"/>'
     + '<rect x="15" y="45.5" width="10" height="1.4"/>',
+  // grid templates: two sizes, the title filling the measure
+  swiss: '<rect x="5" y="5" width="11" height="1.5"/><rect x="5" y="7.6" width="13" height="1.2"/>'
+    + '<rect x="21" y="5" width="6" height="1.5"/><rect x="21" y="7.6" width="12" height="1.2"/><rect x="21" y="9.9" width="10" height="1.2"/>'
+    + '<rect x="5" y="27" width="21" height="7"/><rect x="5" y="35.5" width="30" height="7"/>'
+    + '<rect x="5" y="45" width="7" height="1.5"/><rect x="21" y="45" width="9" height="1.5"/>',
+  masthead: '<rect x="5" y="4.5" width="30" height="8.5"/><rect x="23" y="15" width="12" height="1.3"/>'
+    + '<rect x="5" y="42.6" width="10" height="1.5"/><rect x="5" y="45.2" width="14" height="1.2"/><rect x="21" y="42.6" width="8" height="1.5"/>',
+  band: '<rect x="5" y="5" width="9" height="1.4"/><rect x="21" y="5" width="6" height="1.4"/>'
+    + '<rect class="bd" x=".5" y="33" width="39" height="17.5"/>'
+    + '<rect x="5" y="36" width="30" height="5.5"/><rect x="5" y="45" width="11" height="1.4"/><rect x="21" y="45" width="9" height="1.4"/>',
 };
 
 const SAMPLE = 'Ag 가';
 // the type setup each template's factory look uses
-const TYPE_FOR = { album: 'editorial', poster: 'soft70', quote: 'garamond', cover: 'hahmlet' };
+const TYPE_FOR = { album: 'editorial', poster: 'soft70', quote: 'garamond', cover: 'hahmlet',
+  swiss: 'grotesk', masthead: 'grotesk', band: 'condensed' };
 
 // the colour params a palette sets (text inks aside): when they all match the
 // selected look, the strip says the colours are the look's own

@@ -35,6 +35,7 @@ const glass = P => P.fgOn;
 const streaks = P => P.srcMode === 'streaks';
 const glow = P => P.srcMode === 'glow';
 const blobs = P => P.srcMode === 'blobs';
+const figure = P => P.srcMode === 'figure';
 const grain = P => P.grainAmt > 0;
 const press = P => P.textOn && P.lpOn;
 // no print, glass or light effect: the colour field itself is the look
@@ -82,6 +83,7 @@ export const MACROS = {
     { k: 'blobScale', on: blobs, lo: 20, hi: 140 },
     { k: 'blobSoft',  on: blobs, lo: 5,  hi: 110 },
     { k: 'glowSize',  on: glow,  lo: 25, hi: 140 },
+    { k: 'figSize',   on: figure, lo: 30, hi: 200 },
     { k: 'grainSize', on: grain, lo: 1,  hi: 4 },
   ],
 };

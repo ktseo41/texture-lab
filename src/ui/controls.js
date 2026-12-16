@@ -3,7 +3,8 @@
 
 import { t } from '../i18n.js';
 import { EXPORT_SCALES } from '../state/formats.js';
-import { LAYOUT_IDS, layoutSlots, isLockup } from '../engine/lockup.js';
+import { LAYOUT_IDS, layoutSlots, isLockup, isGrid } from '../engine/lockup.js';
+import { FIG_KINDS, FIG_MODES } from '../engine/figure.js';
 import { FONT_IDS } from '../engine/typesets.js';
 import { RISO_SETS, risoSetOf, applyRisoSet } from '../state/palettes.js';
 
@@ -18,6 +19,13 @@ const memo = {};
 const lockup = p => isLockup(p);
 const slot = k => p => layoutSlots(p.textLayout).includes(k);
 const textOff = p => !p.textOn;
+const grid = p => isGrid(p);
+const figSrc = p => p.srcMode === 'figure';
+// the figure over another source (paint / mask / window)
+const figOver = p => p.srcMode !== 'figure' && p.srcMode !== 'image' && p.figMode && p.figMode !== 'off';
+const fig = p => figSrc(p) || figOver(p);
+const figPaint = p => figOver(p) && p.figMode === 'paint';
+const panel = p => fig(p) && (p.figKind === 'frame' || p.figKind === 'arch');
 const riso = p => p.printMode === 'riso';
 const cmyk = p => p.printMode !== 'riso';
 
@@ -30,12 +38,12 @@ export const UI = {
     {k:'seed',   t:'number'},
   ],
   'g-source': [
-    {k:'srcMode', t:'select', opts:['blobs','linear','streaks','glow','image']},
+    {k:'srcMode', t:'select', opts:['blobs','linear','streaks','glow','figure','image']},
     {k:'srcBg', t:'color', show:p=>p.srcMode!=='image'},
     {k:'blobColors', t:'range', min:1, max:5, step:1, show:p=>p.srcMode==='blobs'},
     {k:'srcC1', t:'color', show:p=>p.srcMode!=='image'},
-    {k:'srcC2', t:'color', show:p=>p.srcMode!=='image' && (p.srcMode!=='blobs' || p.blobColors>=2)},
-    {k:'srcC3', t:'color', show:p=>(p.srcMode==='blobs' && p.blobColors>=3) || p.srcMode==='glow' || (p.srcMode==='streaks' && p.streakCount>=2)},
+    {k:'srcC2', t:'color', show:p=>p.srcMode!=='image' && (p.srcMode!=='blobs' || p.blobColors>=2) && (!figSrc(p) || p.figColors>=2)},
+    {k:'srcC3', t:'color', show:p=>(p.srcMode==='blobs' && p.blobColors>=3) || p.srcMode==='glow' || (p.srcMode==='streaks' && p.streakCount>=2) || (figSrc(p) && p.figColors>=3)},
     {k:'srcC4', t:'color', show:p=>p.srcMode==='blobs' && p.blobColors>=4},
     {k:'srcC5', t:'color', show:p=>p.srcMode==='blobs' && p.blobColors>=5},
     {k:'gradAngle', t:'range', min:0, max:360, step:1, show:p=>p.srcMode==='linear' || p.srcMode==='streaks' || p.srcMode==='glow'},
@@ -50,6 +58,22 @@ export const UI = {
     {k:'glowRound', t:'range', min:0, max:1, step:0.01, hint:true, show:p=>p.srcMode==='glow'},
     {k:'glowSoft', t:'range', min:0.05, max:1.5, step:0.01, show:p=>p.srcMode==='glow'},
     {k:'glowWarp', t:'range', min:0, max:1, step:0.01, hint:true, show:p=>p.srcMode==='glow'},
+    {k:'figMode', t:'select', opts:FIG_MODES, hint:true, show:p => !figSrc(p) && p.srcMode !== 'image'},
+    {k:'figKind', t:'select', opts:FIG_KINDS, hint:true, show:fig},
+    {k:'figBlend', t:'seg', opts:['normal','multiply','screen'], hint:true, show:figPaint},
+    {k:'figInk', t:'color', show:figPaint},
+    {k:'figInk2', t:'color', show:p => figPaint(p) && p.figColors >= 2 && p.figKind !== 'type' && !panel(p)},
+    {k:'figBg', t:'color', hint:true, show:p => (figOver(p) && p.figMode === 'mask') || (p.textOn && p.textFill === 'texture')},
+    {k:'figEdge', t:'range', min:0, max:1, step:0.01, hint:true, show:p => figOver(p) && p.figMode !== 'window'},
+    {k:'figH', t:'range', min:10, max:100, step:0.5, show:panel},
+    {k:'figRound', t:'range', min:0, max:30, step:0.5, show:panel},
+    {k:'figColors', t:'range', min:1, max:3, step:1, show:p=>fig(p) && p.figKind!=='type' && !panel(p) && (figSrc(p) || p.figMode !== 'window')},
+    {k:'figX', t:'range', min:0, max:100, step:0.5, show:fig},
+    {k:'figY', t:'range', min:0, max:100, step:0.5, show:fig},
+    {k:'figSize', t:'range', min:10, max:220, step:1, hint:true, show:fig},
+    {k:'figCount', t:'range', min:2, max:40, step:1, hint:true, show:p=>fig(p) && ['stripes','rings'].includes(p.figKind)},
+    {k:'figAngle', t:'range', min:-180, max:180, step:1, show:fig},
+    {k:'figWander', t:'range', min:0, max:1, step:0.01, hint:true, show:fig},
     {k:'blobCount', t:'range', min:1, max:16, step:1, show:p=>p.srcMode==='blobs'},
     {k:'blobScale', t:'range', min:10, max:150, step:1, show:p=>p.srcMode==='blobs'},
     {k:'blobIrregular', t:'range', min:0, max:1, step:0.01, show:p=>p.srcMode==='blobs', hint:true},
@@ -62,7 +86,8 @@ export const UI = {
     {k:'textOn', t:'check', head:true},
     // text layout template: the simple block, or a lockup with named lines
     {k:'textLayout', t:'select', opts:LAYOUT_IDS, hint:true, dim:textOff},
-    {k:'textPlace', t:'seg', opts:['top','source'], hint:true, dim:textOff},
+    {k:'textPlace', t:'seg', opts:['top','source','split'], hint:true, dim:textOff},
+    {k:'textFill', t:'seg', opts:['solid','texture'], hint:true, dim:textOff},
     {k:'textFont', t:'select', opts:FONT_IDS, hint:true, dim:textOff},
     {k:'textTop', t:'text', show:slot('textTop'), dim:textOff},
     {k:'textTopR', t:'text', show:slot('textTopR'), dim:textOff},
@@ -77,6 +102,11 @@ export const UI = {
     {k:'textColor', t:'color', show:p => !lockup(p) || !p.textInkAuto, dim:textOff},
     {k:'textAccentOn', t:'check', hint:true, show:lockup, dim:textOff},
     {k:'textAccent', t:'color', show:p => lockup(p) && p.textAccentOn, dim:textOff},
+    {k:'textBlend', t:'seg', opts:['normal','multiply'], hint:true, show:grid, dim:textOff},
+    {k:'textKnock', t:'check', hint:true, show:grid, dim:textOff},
+    {k:'textBleed', t:'range', min:0, max:0.5, step:0.01, hint:true, show:grid, dim:textOff},
+    {k:'textSpread', t:'range', min:0, max:1, step:0.01, hint:true, show:grid, dim:textOff},
+    {k:'textGuard', t:'seg', opts:['contrast','band','off'], hint:true, show:grid, dim:textOff},
     // the simple block: size, wrapping and position by hand
     {k:'textAlign', t:'seg', opts:['left','center','right'], show:p => !lockup(p), dim:textOff},
     {k:'textSize', t:'range', min:4, max:60, step:0.5, hint:true, show:p => !lockup(p), dim:textOff},

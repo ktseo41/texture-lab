@@ -1,6 +1,7 @@
 // full render pipeline:
-//   source → CMYK separation/screening or risograph → fractal glass → speckle
-//   → grain → (letterpress impression of text printed into the texture)
+//   source → CMYK separation/screening or risograph → fractal glass
+//   → (mask: the texture only inside the figure or the title, on a flat
+//   ground) → speckle → grain → (letterpress impression of text printed into the texture)
 //   → screenshot → text on top (when placed on top; letterpressed if asked)
 //
 // The preview keeps a cache set between frames so only the stages whose
@@ -16,8 +17,9 @@ import { applyFractalGlass } from './glass.js';
 import { drawOverlays } from './overlay.js';
 import { scaleParams } from './scale.js';
 import { renderRiso, risoKey, clearRiso } from './riso.js';
-import { drawText, textBox } from './text.js';
-import { isLockup, layoutLockup, lockupInk } from './lockup.js';
+import { drawText, textBox, drawTextMask } from './text.js';
+import { isLockup, layoutLockup, lockupInk, textParts } from './lockup.js';
+import { figActive, figureMask } from './figure.js';
 import { buildLetterpress, freeLetterpress } from './letterpress.js';
 
 // transient: a one-off render — reuse one channel canvas, free each stage after use
@@ -29,6 +31,8 @@ export function createCache(transient = false){
     src: { key: '', data: null },
     base: { key: '', cv: null },     // source + halftone composite
     glass: { key: '', cv: null },    // base + fractal glass
+    mask: { key: '', cv: null },     // the figure / title window (alpha)
+    comp: { key: '', cv: null },     // ground + texture through the window
     fx: { key: '', cv: null },       // + speckles + grain (overlays go on top of this)
     ch: {}, turb: { key: '' }, grain: { key: '', n: null },
     riso: null,                      // riso lookup table + noise grids
@@ -48,6 +52,9 @@ function clearGlass(C){
   if(C.glass.cv){ C.glass.cv.width = C.glass.cv.height = 0; C.glass.cv = null; }
   C.glass.key = '';
 }
+function clearMask(C){
+  for(const e of [C.mask, C.comp]){ if(e.cv){ e.cv.width = e.cv.height = 0; e.cv = null; } e.key = ''; }
+}
 function clearGrain(C){
   C.grain.n = null;
   C.grain.key = '';
@@ -66,10 +73,68 @@ function getSource(P, C){
   return C.src;
 }
 
+const hexLum = hex => {
+  const n = parseInt(String(hex || '').slice(1), 16) || 0;
+  return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+};
+
+/* ---- the window: the figure (figMode mask / window) and the title (textFill texture) ---- */
+const figMask = P => figActive(P) && P.figMode === 'mask';
+const figWindow = P => figActive(P) && P.figMode === 'window' && P.fgOn;
+const masked = P => figMask(P) || textParts(P).mask;
+function maskKey(P, title, fig){
+  const t = [];
+  if(title) for(const k of Object.keys(P)) if(k.startsWith('text')) t.push(P[k]);
+  return [P.width, P.height, P._k, P.seed, getFontGen(), fig ? 1 : 0, title ? 1 : 0,
+    ...(fig ? [P.figKind, P.figX, P.figY, P.figSize, P.figCount, P.figColors, P.figAngle, P.figWander, P.figH, P.figRound, P.figEdge,
+      P.figKind === 'type' ? P.textFont + '\u0001' + P.text : ''] : []),
+    t.join('\u0001')].join('|');
+}
+// fig: the figure's shape; title: the title's glyphs (both: their union)
+function getMask(P, C, w, h, fig, title){
+  const key = maskKey(P, title, fig);
+  const E = C.mask;
+  if(E.key === key && E.cv) return E.cv;
+  const cv = fig ? figureMask(P, w, h, E.cv || document.createElement('canvas')) : (E.cv || document.createElement('canvas'));
+  if(!fig){
+    if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+    cv.getContext('2d').clearRect(0, 0, w, h);
+  }
+  if(title) drawTextMask(P, cv.getContext('2d'), w, h);
+  if(!C.transient){ E.key = key; E.cv = cv; }
+  return cv;
+}
+// the texture through the window onto the flat ground
+function getComp(P, stage, C, w, h){
+  const fig = figMask(P), title = textParts(P).mask;
+  const key = stage.key + '‖' + maskKey(P, title, fig) + '‖' + P.figBg;
+  const E = C.comp;
+  if(E.key === key) return E;
+  const m = getMask(P, C, w, h, fig, title);
+  const tex = document.createElement('canvas'); tex.width = w; tex.height = h;
+  const tc = tex.getContext('2d');
+  tc.drawImage(m, 0, 0);
+  tc.globalCompositeOperation = 'source-in';
+  tc.drawImage(stage.cv, 0, 0);
+  const cv = C.transient ? stage.cv : (E.cv || document.createElement('canvas'));
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = P.figBg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(tex, 0, 0);
+  tex.width = tex.height = 0;
+  if(C.transient && m !== C.mask.cv) m.width = m.height = 0;
+  Object.assign(E, { key, cv });
+  return E;
+}
+
 // the automatic text ink follows the source's mean brightness
 const needsLum = P => P.textOn && P.textInkAuto && isLockup(P);
 function srcLum(P, C){
   if(!needsLum(P)) return undefined;
+  // on a masked look the type sits on the flat ground
+  if(masked(P)) return hexLum(P.figBg);
   if(C.src.lum == null && C.srcCv.width) C.src.lum = sourceLum(C.srcCv);
   return C.src.lum == null ? 0.5 : C.src.lum;
 }
@@ -150,7 +215,25 @@ function getBase(P, C, w, h){
 
 function glassKey(P, base){
   return base.key + '‖' + [P._k, P.seed, P.fgPattern, P.fgWidth, P.fgIrregular, P.fgFrost,
-    P.fgRefract, P.fgShade, P.fgDispersion, P.fgFade].join(',');
+    P.fgRefract, P.fgShade, P.fgDispersion, P.fgFade].join(',')
+    + (figWindow(P) ? '‖win‖' + maskKey(P, false, true) : '');
+}
+// window: the refracted copy kept only inside the figure, over the clear base
+function windowGlass(P, C, ctx, base, w, h){
+  const m = getMask(P, C, w, h, true, false);
+  const g = document.createElement('canvas'); g.width = w; g.height = h;
+  const gc = g.getContext('2d');
+  gc.drawImage(m, 0, 0);
+  gc.globalCompositeOperation = 'source-in';
+  gc.drawImage(ctx.canvas, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(base, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(g, 0, 0);
+  ctx.restore();
+  g.width = g.height = 0;
+  if(C.transient && m !== C.mask.cv) m.width = m.height = 0;
 }
 
 // stage 2: fractal glass over the base, re-applied only when glass params change
@@ -160,7 +243,13 @@ function getGlass(P, base, C, w, h){
   if(key === G.key) return G;
   if(C.transient){
     // one-off: refract the base canvas in place
-    applyFractalGlass(P, base.cv.getContext('2d'), w, h);
+    if(figWindow(P)){
+      const clear = document.createElement('canvas'); clear.width = w; clear.height = h;
+      clear.getContext('2d').drawImage(base.cv, 0, 0);
+      applyFractalGlass(P, base.cv.getContext('2d'), w, h);
+      windowGlass(P, C, base.cv.getContext('2d'), clear, w, h);
+      clear.width = clear.height = 0;
+    } else applyFractalGlass(P, base.cv.getContext('2d'), w, h);
     Object.assign(G, { key, cv: base.cv });
     return G;
   }
@@ -171,6 +260,7 @@ function getGlass(P, base, C, w, h){
   if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(base.cv, 0, 0);
   applyFractalGlass(P, ctx, w, h);
+  if(figWindow(P)) windowGlass(P, C, ctx, base.cv, w, h);
   Object.assign(G, { key, cv });
   return G;
 }
@@ -196,12 +286,17 @@ function lpBox(P, w, h, lum){
   return b && { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
 }
 function getLetterpress(P, C, w, h, lum){
-  const on = P.lpOn && P.textOn && (isLockup(P) || P.text);
+  const tp = textParts(P);
+  // (text drawn into the source is cut off outside a figure window, so its impression would show there)
+  const on = P.lpOn && P.textOn && (isLockup(P) || P.text) && !tp.mask && P.textPlace !== 'split'
+    && !(figMask(P) && P.textPlace !== 'top');
   const E = C.lp;
   if(!on){ if(E.L){ freeLetterpress(E.L); E.L = null; E.key = ''; } return null; }
   const mode = P.textPlace === 'top' ? 'top' : 'source';
+  // a template's band, slab and patches take their colours from the paper
   const key = textKey(P, lum) + '|' + [mode, P.seed, P.lpDepth, P.lpSqueeze, P.lpUneven,
-    mode === 'source' ? (P.htOn ? P.paper : P.srcBg) : ''].join(',');
+    mode === 'source' ? (P.htOn ? P.paper : P.srcBg) : '',
+    isLockup(P) ? [P.htOn, P.paper, P.srcBg].join(';') : ''].join(',');
   if(E.key === key) return E.L;
   if(E.L) freeLetterpress(E.L);
   const ink = isLockup(P) ? lockupInk(P, lum).ink : P.textColor;
@@ -214,7 +309,7 @@ function overlayExtras(P, C, w, h){
   const lum = srcLum(P, C);
   const lp = getLetterpress(P, C, w, h, lum);
   const top = P.textPlace === 'top';
-  return { lum, lpUnder: lp && !top ? lp : null, lpTop: lp && top ? lp : null, lp };
+  return { lum, lpUnder: lp && !top ? lp : null, lpTop: lp && top ? lp : null, lp, part: textParts(P).top };
 }
 
 function finishFx(P, ctx, C, w, h){
@@ -254,13 +349,15 @@ export function render(P0, view){
   if(!(P.htOn && P.printMode === 'riso')) clearRiso(preview);
   if(!P.fgOn) clearGlass(preview);
   if(!(P.grainAmt > 0)) clearGrain(preview);
+  if(!masked(P) && !figWindow(P)) clearMask(preview);
 
   const resized = view.width !== w || view.height !== h;
   if(resized){ view.width = w; view.height = h; }
   const ctx = view.getContext('2d');
 
   const base = getBase(P, preview, w, h);
-  const stage = P.fgOn ? getGlass(P, base, preview, w, h) : base;
+  const glass = P.fgOn ? getGlass(P, base, preview, w, h) : base;
+  const stage = masked(P) ? getComp(P, glass, preview, w, h) : glass;
   const fx = getFx(P, stage, preview, w, h);
   if(!resized) ctx.clearRect(0, 0, w, h);
   ctx.drawImage(fx.cv, 0, 0);
@@ -285,8 +382,13 @@ function* stagesAt(P0, k, out){
   if(resized){ out.width = w; out.height = h; }
   const ctx = out.getContext('2d');
   if(!resized) ctx.clearRect(0, 0, w, h);
+  if(masked(P)){
+    yield 'mask';
+    getComp(P, base, C, w, h);
+  }
   ctx.drawImage(base.cv, 0, 0);
   base.cv.width = base.cv.height = 0;
+  if(C.mask.cv){ C.mask.cv.width = C.mask.cv.height = 0; C.mask.cv = null; }
   finishFx(P, ctx, C, w, h);
   const ex = overlayExtras(P, C, w, h);
   drawOverlays(P, ctx, w, h, C, ex);

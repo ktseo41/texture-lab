@@ -4,7 +4,7 @@ export const DEFAULTS = {
   // canvas
   width: 1200, height: 800, seed: 7,
   // source
-  srcMode: "blobs",          // blobs | linear | streaks | glow | image
+  srcMode: "blobs",          // blobs | linear | streaks | glow | figure | image
   srcBg: "#9a9a92",
   srcC1: "#2b2b2b", srcC2: "#e8e4d8", srcC3: "#555550",
   srcC4: "#8a4a3a", srcC5: "#3a5a6a",
@@ -14,12 +14,29 @@ export const DEFAULTS = {
   streakCount: 2, streakCurve: 0.6, streakWidth: 25, streakRainbow: 0.5, streakHue: 0,
   glowX: 50, glowY: 50, glowSize: 70, glowRound: 0.5, glowSoft: 0.4, glowWarp: 0.15,
   srcContrast: 0, srcBright: 0, posterize: 0,
+  // figure (engine/figure.js): one flat shape on the ground. Kind, centre (%
+  // of width / height), size (% of the shorter side; for type, the widest
+  // line as % of the width), count (rays, bars, rings), angle, colours used
+  // (srcC1..C3) and how far the seed may move it
+  figKind: "disc", figX: 50, figY: 42, figSize: 80, figCount: 12, figAngle: 0,
+  figColors: 1, figWander: 0.5,
+  // the figure over an original texture (srcMode other than figure / image):
+  // off | paint (drawn into the source in figInk / figInk2, then printed) |
+  // mask (the texture only inside the figure, on the flat figBg) |
+  // window (the glass only inside the figure). figBlend: how paint lays the
+  // inks on the source; figEdge: ink-spread roughness of the figure's edge;
+  // figH / figRound: the frame's height (% of the canvas height) and corners
+  figMode: "off", figBlend: "normal", figBg: "#f2ede3", figInk: "#1d1b1a", figInk2: "#e8562a",
+  figEdge: 0, figH: 60, figRound: 0,
   // text — one block. textPlace "source" draws it into the source, so it screens
   // into dots like everything else (the original behaviour, kept as default so
   // old links render the same); "top" draws it crisp over all effects
   textOn: false, text: "TEXTURE\nLAB", textSize: 18,
   textX: 50, textY: 50, textColor: "#111111", textAlpha: 1.0, textCursor: false,
-  textPlace: "source",       // source | top
+  textPlace: "source",       // source | top | split (templates: the title
+                             // printed into the source, the small lines crisp on top)
+  textFill: "solid",         // solid | texture: the title is a window onto the
+                             // texture on the flat figBg, the small lines on top
   textFont: "heavy",         // heavy | regular | serif | mono
   textAlign: "left",         // left | center | right (lines inside the block)
   textLine: 0.98,            // line height × size
@@ -34,6 +51,13 @@ export const DEFAULTS = {
   textOrn: true,             // hairline rules and the quote mark
   textInkAuto: true,         // template ink: warm off-white or warm brown by the background
   textAccentOn: false, textAccent: "#b5532d", // second ink for the italic line and quote mark
+  // grid templates only (swiss, masthead, band): how the type meets the picture.
+  // blend: multiply prints the type over the picture so overlaps make a third
+  // colour; knock: the title cut out of a field of its ink; bleed: the title
+  // runs off the edge by this share of its height; spread: ink spread on the
+  // type's edges; guard: small lines over a picture that would hide them
+  // switch ink (contrast), sit on a paper patch (band) or stay (off)
+  textBlend: "normal", textKnock: false, textBleed: 0, textSpread: 0, textGuard: "contrast",
   // subject image (e.g. an app screenshot) composited crisp over everything;
   // the pixels are not part of the state (like the source upload)
   shotOn: false, shotX: 50, shotY: 50,
@@ -132,7 +156,7 @@ export const PRESETS = {
     fgShade:0.34, fgDispersion:0.46, fgFrost:23.5, fgFade:1,
     grainAmt:0.06,
   },
-  // ⑦–⑧ built from X bookmark references (2026-12)
+  // lightStreaks, colorGlow: built from X bookmark references (2026-12)
   lightStreaks: {
     seed: 9,
     srcMode:"streaks", srcBg:"#07080d", srcC1:"#eef2ff", srcC2:"#4d72f0", srcC3:"#ff8a4a",
@@ -147,7 +171,7 @@ export const PRESETS = {
     htOn:false,
     grainAmt:0.2, grainChroma:0.1,
   },
-  // ⑨–⑫ template looks from the art-direction study (2026-12): a background,
+  // template looks from the art-direction study (2026-12): a background,
   // a print effect and a text lockup with sample words (invented names; the
   // quote is Yun Dong-ju's 「서시」, 1941, public domain)
   lateSet: {
@@ -195,4 +219,132 @@ export const PRESETS = {
     textFoot:"Riso Print", textFootR:"8,000원",
     textInkAuto:false, textColor:"#3d5588", textAccentOn:true, textAccent:"#ff48b0",
   },
+
+  // one strong shape and the type designed together (big shape source,
+  // grid layouts). The text is sample copy for each look.
+  overprint: {
+    seed: 6,
+    srcMode:"figure", figKind:"disc", figX:80, figY:64, figSize:92, figWander:0.6,
+    srcBg:"#f4efe4", srcC1:"#0078bf",
+    printMode:"riso", risoCount:2, risoInk1:"#ff48b0", risoInk2:"#0078bf", paper:"#f4efe4",
+    misreg:4, risoGrain:0.32, risoMottle:0.25, risoTooth:0.2,
+    textOn:true, textPlace:"source", textLayout:"swiss", textFont:"grotesk", textBlend:"multiply", textBleed:0.2,
+    text:"Deep\nPocket", textTop:"45 RPM Night  Vol. 6", textTopR:"Euljiro",
+    textSub:"토요일 밤, 7인치 판으로 트는 소울과 펑크",
+    textBody:"을지로 3가 지하 1층 홀\n선곡 윤재 · 하린 · 태오\n입장 18,000원, 맥주 한 잔\n예매 없이 현장 입장",
+    textFoot:"11.21 Sat", textFootR:"20:00–01:00",
+    textInkAuto:false, textColor:"#0078bf", textAccentOn:true, textAccent:"#ff48b0",
+  },
+  bigDots: {
+    seed: 4,
+    srcMode:"figure", figKind:"type", figX:50, figY:58, figSize:190, figAngle:-90, figWander:0.4,
+    srcBg:"#ffffff", srcC1:"#9ad7f3",
+    cell:20, shape:"circle", dotMax:1.12, dotGain:1.0, cOn:true, mOn:false, yOn:false, kOn:false,
+    cInk:"#2346a8", cAng:45, paper:"#f2ede3", grainAmt:0.06,
+    textOn:true, textPlace:"top", textLayout:"masthead", textFont:"grotesk",
+    text:"TEXTURE\nLAB", textTop:"", textTopR:"", textSub:"종이와 잉크, 유리의 질감을 얹는 웹 작업실",
+    textBody:"ktseo41.github.io/texture-lab", textFoot:"", textFootR:"",
+    textInkAuto:false, textColor:"#14120f", textAccentOn:false,
+  },
+  speedBars: {
+    seed: 12,
+    srcMode:"figure", figKind:"stripes", figX:50, figY:43, figSize:34, figCount:7, figAngle:-6, figColors:3, figWander:0.25,
+    srcBg:"#16110d", srcC1:"#f08a24", srcC2:"#d8402a", srcC3:"#f2c84b",
+    htOn:false, grainAmt:0.22, grainChroma:0.06, grainMid:0.4,
+    textOn:true, textPlace:"top", textLayout:"swiss", textFont:"condensed", textBleed:0,
+    text:"심야 영사실", textTop:"16mm Film Club  No. 11", textTopR:"상영회",
+    textSub:"필름으로 보는 1970년대 단편 세 편",
+    textBody:"연남동 지하 영사실\n16mm 원본 필름 상영\n관람료 12,000원, 32석\n상영 후 20분 대담",
+    textFoot:"12.05 Sat", textFootR:"21:30–23:40",
+    textInkAuto:false, textColor:"#f1e6d0", textAccentOn:false,
+  },
+  // the owner's pick from the blind sheet (2026-12-15): the swiss grid over
+  // the soft riso blobs of risoZine, with the gig-poster copy
+  risoSwiss: {
+    seed: 21,
+    srcBg:"#f4efe4", srcC1:"#ff48b0", srcC2:"#3d5588", srcC3:"#f4efe4",
+    blobCount:5, blobScale:75, blobIrregular:0.6, blobSoft:70,
+    printMode:"riso", risoInk1:"#ff48b0", risoInk2:"#3d5588", paper:"#f4efe4", misreg:5,
+    textOn:true, textPlace:"source", textLayout:"swiss", textFont:"grotesk",
+    text:"Deep\nPocket", textTop:"45 RPM Night  Vol. 6", textTopR:"Euljiro",
+    textSub:"토요일 밤, 7인치 판으로 트는 소울과 펑크",
+    textBody:"을지로 3가 지하 1층 홀\n선곡 윤재 · 하린 · 태오\n입장 18,000원, 맥주 한 잔\n예매 없이 현장 입장",
+    textFoot:"11.21 Sat", textFootR:"20:00–01:00",
+    textInkAuto:false, textColor:"#3d5588", textAccentOn:true, textAccent:"#ff48b0",
+  },
+
+  // texture-first looks (2026-12-15): each puts one of the original textures
+  // up front (glass, light curve, colour glow, grain gradient, CMYK, pop
+  // glitch, print grunge) and takes only the composition from the reference
+  // posters: a figure the texture fills (figMode mask), a shape the glass
+  // bends (paint), the title as a window onto the texture (textFill), a
+  // title cut out of a slab (textKnock). One texture and at most one finish
+  // each. The copy is invented
+  prismFlute: {
+    seed:87113,
+    srcBg:"#2a49b8", srcC1:"#e2a93a", srcC2:"#d8d1ba", srcC3:"#1b2a6e", blobScale:60, blobIrregular:0.4, blobSoft:45, srcContrast:20,
+    figX:58, figY:34, figSize:62, figWander:0.3, figMode:"paint", figInk:"#f1e7d0",
+    htOn:false,
+    fgOn:true, fgWidth:34, fgIrregular:0.2, fgRefract:150, fgShade:0.4, fgDispersion:0.5, fgFrost:14, fgFade:1,
+    grainAmt:0.08,
+    textOn:true, textPlace:"top", textFont:"grotesk", textLayout:"band",
+    text:"유리와 빛", textTop:"빛의 단면전 2026", textTopR:"10.12–11.30", textSub:"건축 유리와 색채 굴절 아카이브", textFoot:"서촌공간 2층", textFootR:"화–일 11:00–19:00",
+    textColor:"#16140f", textInkAuto:false,
+  },
+  lensLetters: {
+    seed:11,
+    srcMode:"glow", srcBg:"#020205", srcC1:"#ff9a3c", srcC2:"#e04ad8", srcC3:"#2f5bff", gradAngle:90, glowY:40, glowSize:110, glowRound:0.45, glowSoft:0.55, glowWarp:0.3,
+    htOn:false,
+    fgOn:true, fgWidth:26, fgRefract:120, fgShade:0.45, fgDispersion:0.35, fgFrost:8, fgFade:0.6,
+    grainAmt:0.12, grainChroma:0.1,
+    textOn:true, textPlace:"top", textFill:"texture", textFont:"condensed", textLayout:"masthead",
+    text:"SONIC\nGLASS", textSub:"제8회 서울 사운드 아트 페스티벌", textBody:"전시 · 설치 · 라이브 18팀\n전일권 45,000원", textFoot:"10.09–10.11", textFootR:"강변 라이브홀",
+    textColor:"#171614", textInkAuto:false,
+  },
+  nocturneArc: {
+    seed:9,
+    srcMode:"streaks", srcBg:"#07080d", srcC1:"#f3efff", srcC2:"#5a4cf0", srcC3:"#ffae4a", gradAngle:60, streakCount:1, streakCurve:0.9, streakWidth:34, streakRainbow:0.55, streakHue:0.6,
+    htOn:false,
+    grainAmt:0.26, grainChroma:0.1, grainMid:0.5,
+    textOn:true, textPlace:"top", textFont:"editorial", textLayout:"swiss",
+    text:"After\nMidnight", textTop:"Blue Hour Press  No. 14", textTopR:"Stereo", textSub:"Sora Yoon Quartet", textBody:"Side A & B   33 1/3 rpm\n새벽 두 시의 녹음",
+    textColor:"#efe6d2", textInkAuto:false,
+  },
+  glitchStripes: {
+    seed:23,
+    srcBg:"#1cc4d8", srcC1:"#c81e0a", srcC2:"#e8f8ff", srcC3:"#124a20", blobScale:70, blobIrregular:0.6, blobSoft:25, srcContrast:18, srcBright:4, posterize:5,
+    figKind:"stripes", figY:76.5, figSize:20, figCount:7, figAngle:-4, figWander:0.1, figMode:"mask", figBg:"#f4efe4", figEdge:0.5,
+    cell:12, shape:"diamond", dotMax:1.32, dotMin:0.03, sizeJitter:0.15, posJitter:0.1, misreg:6, turbAmt:10, turbScale:55,
+    textOn:true, textPlace:"top", textFont:"condensed", textLayout:"masthead",
+    text:"SEOUL\nSYNTH", textSub:"모듈러 신스와 라이브 비주얼 쇼케이스", textBody:"출연 12팀 · 성수 창고 B동\n현장 티켓 30,000원", textFoot:"09.19 Sat", textFootR:"18:00–23:30",
+    textColor:"#151412", textInkAuto:false,
+  },
+  xeroxRiot: {
+    seed:11,
+    srcBg:"#d8d4c6", srcC1:"#4a4a46", srcC2:"#ece8dc", srcC3:"#8a8a82", blobScale:60, blobIrregular:0.65, blobSoft:40,
+    cell:5, dotMax:1.22, sizeJitter:0.45, posJitter:0.3, roughness:0.5, cOn:false, mOn:false, yOn:false,
+    fleck:0.55, dust:0.25,
+    textOn:true, textPlace:"top", textFont:"grotesk", textLayout:"swiss", textKnock:true,
+    text:"NOISE\nFLOOR", textTop:"인디 레이블 합동 공연", textTopR:"출연 모래시계 · 녹색전차 · 밤기차", textSub:"테이프 발매 기념", textBody:"예매 20,000원\n현장 25,000원", textFoot:"11.28 Fri", textFootR:"홍대 지하 무대",
+    textColor:"#151412", textInkAuto:false,
+  },
+  botanicalPass: {
+    seed:4,
+    srcBg:"#7fbf3a", srcC1:"#1f3a1c", srcC2:"#e2c94a", srcC3:"#a8d04a", blobCount:4, blobScale:85, blobIrregular:0.75, blobSoft:90,
+    figKind:"arch", figY:41, figSize:63, figWander:0, figMode:"mask", figBg:"#f3eee2", figEdge:0.4, figH:56,
+    htOn:false,
+    grainAmt:0.36, grainChroma:0.12,
+    textOn:true, textPlace:"top", textFont:"hahmlet", textLayout:"adaptive",
+    text:"초록의 온도", textTop:"No. 0412", textTopR:"2026.05.23", textSub:"식물원 야간 개장 초대권", textFoot:"온실 제2관 입장", textFootR:"19:00–22:00",
+    textColor:"#1b2118", textInkAuto:false,
+  },
 };
+
+// the order of the look grid: the owner's picks from the second blind sheet
+// (2026-12-15) first, then the eight texture looks, then the soft riso look
+// and the four older template looks. PRESETS keeps its own order, so the look
+// a first visit opens with (the first key) stays printGrunge
+export const PRESET_ORDER = ['prismFlute', 'lensLetters', 'nocturneArc', 'xeroxRiot', 'glitchStripes', 'botanicalPass',
+  'overprint', 'bigDots', 'speedBars',
+  'printGrunge', 'grainGradient', 'popGlitch', 'cleanCmyk', 'newsprint', 'fractalGlass', 'lightStreaks', 'colorGlow',
+  'risoSwiss', 'lateSet', 'soulRevue', 'quietLine', 'risoZine'];

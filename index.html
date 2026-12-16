@@ -10,12 +10,23 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap">
 <!-- text layer serif (Korean + Latin); canvas text waits for it via document.fonts.load -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
+<script>try{if(localStorage.getItem('texlab-theme')==='calm')document.documentElement.dataset.theme='calm';}catch(e){}</script>
+<style>
+:where(html,body){margin:0;background:#dedad0;color:#111}
+:where(html[data-theme="calm"],body[data-theme="calm"]){background:#262626;color:#ececec;color-scheme:dark}
+:where(.ico){width:1em;height:1em;fill:none;stroke:currentColor}
+:where(.ico.fill){fill:currentColor;stroke:none}
+:where(#busy,#stage.loading :is(#stageTools,#zoomInfo)){opacity:0}
+:where(body:not(.ready) > #stage,body:not(.ready) > #resizer,body:not(.ready) > #panel){opacity:0;animation:tl-reveal 0s 1.5s forwards}
+@keyframes tl-reveal{to{opacity:1}}
+</style>
 </head>
 <body data-theme="brutal" data-mode="simple">
 <script>try{var th=localStorage.getItem('texlab-theme');if(th==='calm')document.body.dataset.theme=th;if(localStorage.getItem('texlab-mode')==='studio')document.body.dataset.mode='studio';}catch(e){}</script>
 
-<div id="stage">
+<div id="stage" class="loading">
   <canvas id="view"></canvas>
+  <div id="stageLoad" aria-hidden="true"><div class="sk-frame"><span class="sk-mark">TEXTURE LAB</span></div></div>
   <!-- guides and drag outline: on screen only, never in exports -->
   <div id="overlay" aria-hidden="true">
     <svg id="guides" preserveAspectRatio="none"></svg>
@@ -114,7 +125,7 @@
   <details open>
     <summary><span class="idx">02</span><span data-i18n="sec.look">모양 고르기</span></summary>
     <div class="grp">
-      <div id="gridSlotStudio"><div id="presetGrid" role="radiogroup"></div></div>
+      <div id="gridSlotStudio"><div id="presetGrid"></div></div>
       <div class="presetmeta">
         <span id="presetStatus"></span>
         <button type="button" id="savePreset" class="link" data-i18n-title="title.savePreset"><span data-i18n="presets.save">+ 지금 모양 저장</span></button>
